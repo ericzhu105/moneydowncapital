@@ -39,7 +39,7 @@ a:hover {
 .reveal {
   opacity: 0;
   will-change: transform, opacity, filter;
-  animation: riseIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: riseIn 0.6s cubic-bezier(0.33, 1, 0.68, 1) both;
 }
 /* Staggered entrance — each step eases in a beat after the last */
 .reveal-1 { animation-delay: 0.03s; }
