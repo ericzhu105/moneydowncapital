@@ -48,7 +48,7 @@ export default function HowItWorksPage() {
             <div
               key={s.k}
               className="reveal py-8 flex gap-6"
-              style={{ animationDelay: `${0.3 + i * 0.12}s` }}
+              style={{ animationDelay: `${0.14 + i * 0.07}s` }}
             >
               <div className="text-2xl text-neutral-400 shrink-0 w-10">{s.k}</div>
               <div>

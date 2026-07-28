@@ -23,7 +23,7 @@ export default function TeamPage() {
             <figure
               key={i}
               className="reveal text-center w-36 sm:w-40 lg:w-44"
-              style={{ animationDelay: `${0.12 + i * 0.09}s` }}
+              style={{ animationDelay: `${0.06 + i * 0.05}s` }}
             >
               {m.photo ? (
                 <Image

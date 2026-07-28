@@ -43,7 +43,7 @@ export default function StrategiesPage() {
           {STRATEGIES.map((s, i) => (
             <article
               key={s.k}
-              style={{ animationDelay: `${0.3 + i * 0.14}s` }}
+              style={{ animationDelay: `${0.14 + i * 0.08}s` }}
               className={`reveal flex flex-col gap-8 items-center md:items-start ${
                 i % 2 === 1 ? "md:flex-row-reverse" : "md:flex-row"
               }`}
