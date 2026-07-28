@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
+import PerformanceChart from "@/components/PerformanceChart";
 import { getFundData, formatUsd } from "@/lib/fund";
 import {
   getReports,
@@ -354,107 +355,6 @@ function LegendItem({
       <span className="text-neutral-600">{label}</span>
       <span className="tabular-nums">{value}</span>
     </span>
-  );
-}
-
-function PerformanceChart({
-  timeline,
-  capital,
-}: {
-  timeline: TimelineSession[];
-  capital: number;
-}) {
-  // Start from the capital line, then extend through each session's closing NAV.
-  let running = capital;
-  const points: { label: string; value: number }[] = [
-    { label: "Capital in", value: capital },
-  ];
-  for (const s of timeline) {
-    const v = s.closing ?? running + s.pnl;
-    running = v;
-    points.push({ label: s.date, value: v });
-  }
-
-  const W = 720;
-  const H = 260;
-  const padX = 14;
-  const padTop = 24;
-  const padBottom = 34;
-  const values = points.map((p) => p.value);
-  const min = Math.min(...values, capital);
-  const max = Math.max(...values, capital);
-  const span = max - min || 1;
-
-  const x = (i: number) =>
-    padX + (i * (W - padX * 2)) / Math.max(points.length - 1, 1);
-  const y = (v: number) =>
-    padTop + (1 - (v - min) / span) * (H - padTop - padBottom);
-
-  const yBase = y(capital);
-  const linePts = points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ");
-  const areaPts = `${x(0)},${yBase} ${linePts} ${x(points.length - 1)},${yBase}`;
-  const last = points.length - 1;
-  const lastVal = points[last].value;
-  const up = lastVal >= capital;
-
-  return (
-    <figure>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto"
-        role="img"
-        aria-label="Fund value across investing sessions, relative to capital invested"
-      >
-        <defs>
-          <clipPath id="pc-above">
-            <rect x="0" y="0" width={W} height={yBase} />
-          </clipPath>
-          <clipPath id="pc-below">
-            <rect x="0" y={yBase} width={W} height={H - yBase} />
-          </clipPath>
-        </defs>
-        {/* profit zone (green) above capital; red zone below */}
-        <polygon points={areaPts} fill="#087a55" opacity="0.16" clipPath="url(#pc-above)" />
-        <polygon points={areaPts} fill="#b4232c" opacity="0.14" clipPath="url(#pc-below)" />
-        {/* capital baseline */}
-        <line
-          x1={padX}
-          y1={yBase}
-          x2={W - padX}
-          y2={yBase}
-          stroke="#9a9a9a"
-          strokeWidth="1"
-          strokeDasharray="4 4"
-        />
-        <text x={padX} y={yBase - 6} fontSize="11" fill="#9a9a9a">
-          Capital in · {formatUsd(capital)}
-        </text>
-        {/* NAV line */}
-        <polyline
-          points={linePts}
-          fill="none"
-          stroke={up ? "#087a55" : "#b4232c"}
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-        <circle cx={x(last)} cy={y(lastVal)} r="4" fill={up ? "#087a55" : "#b4232c"} />
-        <text x={x(last)} y={y(lastVal) - 10} textAnchor="end" fontSize="13" fill="#111111">
-          {formatUsd(lastVal)}
-        </text>
-        {/* x-axis: first + last labels */}
-        <text x={padX} y={H - 12} fontSize="12" fill="#9a9a9a">
-          {points[0].label}
-        </text>
-        <text x={W - padX} y={H - 12} textAnchor="end" fontSize="12" fill="#9a9a9a">
-          {points[last].label}
-        </text>
-      </svg>
-      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <LegendItem swatch="bg-emerald-600" label="Profit zone" value="above capital" />
-        <LegendItem swatch="bg-red-600" label="Red zone" value="below capital" />
-      </div>
-    </figure>
   );
 }
 
