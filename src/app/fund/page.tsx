@@ -2,15 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
-import PerformanceChart from "@/components/PerformanceChart";
-import ComparisonChart from "@/components/ComparisonChart";
+import ChartTabs from "@/components/ChartTabs";
 import { getFundData, formatUsd } from "@/lib/fund";
-import {
-  getReports,
-  getSessionTimeline,
-  type Report,
-  type TimelineSession,
-} from "@/lib/reports";
+import { getReports, getSessionTimeline, type Report } from "@/lib/reports";
 import { getSp500Benchmark } from "@/lib/benchmark";
 
 // Route-level ISR: the page is regenerated at most every 8 hours (~3x/day).
@@ -50,7 +44,6 @@ export default async function FundPage() {
     t: navPath.length > 1 ? i / (navPath.length - 1) : 0,
     ret: data.capitalRaised > 0 ? (v / data.capitalRaised - 1) * 100 : 0,
   }));
-  const outperformance = fundReturnPct - benchmark.returnPct;
 
   return (
     <>
@@ -108,71 +101,24 @@ export default async function FundPage() {
               />
             </section>
 
-            {/* Fund size over time — built from the session P&L reports */}
-            <section className="reveal reveal-3">
-              <SectionHead
-                title="Fund Size Over Time"
-                note="Built from each session report — profit above your capital, red zone below"
+            {/* Fund performance — switchable between Fund Size and vs S&P 500 */}
+            {timeline.length >= 1 ? (
+              <ChartTabs
+                timeline={timeline}
+                capital={data.capitalRaised}
+                fundSize={data.fundSize}
+                dividendsPaid={data.dividendsPaid}
+                fundSeries={fundSeries}
+                benchmark={benchmark}
+                fundReturnPct={fundReturnPct}
               />
-              {timeline.length >= 1 ? (
-                <>
-                  <PerformanceChart
-                    timeline={timeline}
-                    capital={data.capitalRaised}
-                    current={data.fundSize}
-                  />
-                  <TimelineTable timeline={timeline} />
-                  <p className="mt-4 text-sm text-neutral-500">
-                    Started with {formatUsd(data.capitalRaised)} ·{" "}
-                    {formatUsd(data.fundSize)} now ·{" "}
-                    {formatUsd(data.dividendsPaid)} paid back to investors.
-                  </p>
-                </>
-              ) : (
-                <EmptyState />
-              )}
-            </section>
-
-            {/* Money Down vs S&P 500 */}
-            {data.capitalRaised > 0 && (
+            ) : (
               <section className="reveal reveal-3">
                 <SectionHead
-                  title="Money Down vs the S&P 500"
-                  note="Return since inception, against the market over the same stretch"
+                  title="Fund Size Over Time"
+                  note="Built from each session report"
                 />
-                <p className="mb-8 text-[15px] leading-relaxed text-neutral-700 max-w-2xl">
-                  Over the same window, Money Down Capital returned{" "}
-                  <strong className="text-emerald-700">
-                    {fundReturnPct >= 0 ? "+" : "−"}
-                    {Math.abs(fundReturnPct).toFixed(1)}%
-                  </strong>{" "}
-                  while the S&amp;P 500 returned{" "}
-                  <strong>
-                    {benchmark.returnPct >= 0 ? "+" : "−"}
-                    {Math.abs(benchmark.returnPct).toFixed(1)}%
-                  </strong>
-                  {outperformance > 0 ? (
-                    <>
-                      {" "}
-                      — outperforming the index by{" "}
-                      <strong className="text-emerald-700">
-                        {outperformance.toFixed(1)} points
-                      </strong>
-                      .
-                    </>
-                  ) : (
-                    "."
-                  )}
-                </p>
-                <ComparisonChart fund={fundSeries} sp={benchmark.series} />
-                <p className="mt-4 text-xs text-neutral-400">
-                  S&amp;P 500 data: real daily closes from FRED
-                  {benchmark.from && benchmark.to
-                    ? ` (${benchmark.from} → ${benchmark.to})`
-                    : ""}
-                  , indexed to the start of the fund. Returns shown are cumulative,
-                  not annualized.
-                </p>
+                <EmptyState />
               </section>
             )}
 
@@ -426,36 +372,3 @@ function LegendItem({
   );
 }
 
-function TimelineTable({ timeline }: { timeline: TimelineSession[] }) {
-  return (
-    <div className="mt-6 overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-neutral-400 border-b border-neutral-200">
-            <th className="py-2 font-normal">Session</th>
-            <th className="py-2 font-normal text-right">P&amp;L</th>
-            <th className="py-2 font-normal text-right">Closing NAV</th>
-          </tr>
-        </thead>
-        <tbody>
-          {timeline.map((s) => (
-            <tr key={s.id} className="border-b border-neutral-100">
-              <td className="py-2">{s.date}</td>
-              <td
-                className={`py-2 text-right tabular-nums ${
-                  s.pnl >= 0 ? "text-emerald-700" : "text-red-600"
-                }`}
-              >
-                {s.pnl >= 0 ? "+" : "−"}
-                {formatUsd(Math.abs(s.pnl))}
-              </td>
-              <td className="py-2 text-right tabular-nums text-neutral-600">
-                {s.closing != null ? formatUsd(s.closing) : "—"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
