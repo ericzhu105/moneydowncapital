@@ -9,6 +9,7 @@ const MEMBERS = [
   { name: "Darius", role: "Partner", photo: "/team-darius.webp" },
   { name: "Andrew", role: "Partner", photo: "/team-andrew.webp" },
   { name: "Satvik", role: "Partner", photo: "/team-satvik.webp" },
+  { name: "Rishid", role: "Partner", photo: "/team-rishid.webp" },
 ];
 
 export default function TeamPage() {
