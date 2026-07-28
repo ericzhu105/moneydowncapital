@@ -71,8 +71,9 @@ export default function HowItWorksPage() {
             <div>
               <h4 className="text-lg">Deployment: the 5% rule</h4>
               <p className="mt-3 leading-relaxed text-neutral-700">
-                No more than <strong>5% of the fund</strong> is ever live in a single round. On a
-                $5,000 pool that caps exposure near $250, spread today as roughly $25 per partner.
+                No more than <strong>5% of the fund</strong>{" "}
+                is ever live in a single round. On a $5,000 pool that caps exposure near $250,
+                spread today as roughly $25 per partner.
                 The oversized reserve is deliberate: it&rsquo;s what lets us survive a cold streak
                 instead of busting on one.
               </p>
@@ -124,8 +125,8 @@ export default function HowItWorksPage() {
               <h4 className="text-lg">Phase 1: Recoup</h4>
               <p className="mt-2 leading-relaxed text-neutral-700">
                 Until cumulative dividends return the raised principal, we tilt to{" "}
-                <strong>20% dividend / 70% reinvest / 10% carry</strong> to de-risk
-                investors&rsquo; downside first.
+                <strong>20% dividend / 70% reinvest / 10% carry</strong>{" "}
+                to de-risk investors&rsquo; downside first.
               </p>
             </div>
             <div>
