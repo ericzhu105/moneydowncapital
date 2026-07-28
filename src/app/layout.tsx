@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
+import ReportBanner from "@/components/ReportBanner";
 
 export const metadata: Metadata = {
   title: "Money Down Capital",
@@ -14,7 +16,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full">
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <Suspense fallback={null}>
+          <ReportBanner />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

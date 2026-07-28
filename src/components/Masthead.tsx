@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 export const NAV: { label: string; href: string; external?: boolean }[] = [
   { label: "Home", href: "/" },
+  { label: "The Fund", href: "/fund" },
   { label: "Investment Strategies", href: "/strategies" },
   { label: "How It Works", href: "/how-it-works" },
   { label: "Investment Team", href: "/team" },

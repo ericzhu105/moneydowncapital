@@ -19,6 +19,54 @@ a:hover {
   text-decoration: underline;
 }
 
+/* On-site rendering of a Google Doc investor report (sanitized HTML export) */
+.report-doc {
+  color: #1a1a1a;
+  overflow-x: auto;
+}
+.report-doc > p:first-child {
+  font-size: 1.7rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.25rem;
+}
+.report-doc > p:nth-child(2) {
+  color: #6b6b6b;
+  font-style: italic;
+  margin-bottom: 1.25rem;
+}
+.report-doc h1,
+.report-doc h2,
+.report-doc h3 {
+  font-size: 1.35rem;
+  line-height: 1.3;
+  margin: 2rem 0 0.6rem;
+}
+.report-doc p {
+  margin: 0.7rem 0;
+  line-height: 1.7;
+  font-size: 15px;
+}
+.report-doc table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.1rem 0;
+  font-size: 14px;
+}
+.report-doc td,
+.report-doc th {
+  border: 1px solid #e4dfd4;
+  padding: 7px 11px;
+  text-align: left;
+  vertical-align: top;
+}
+.report-doc td:nth-child(even) {
+  font-variant-numeric: tabular-nums;
+}
+.report-doc a {
+  text-decoration: underline;
+}
+
 @keyframes riseIn {
   from {
     opacity: 0;
