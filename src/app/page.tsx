@@ -40,7 +40,7 @@ export default function Home() {
               />
             </div>
             <figcaption className="reveal reveal-4 mt-2 text-sm text-neutral-500 italic">
-              A high risk quantitative firm.
+              A high-risk quantitative firm investing in slots and other casino games.
             </figcaption>
           </figure>
 
