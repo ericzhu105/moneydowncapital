@@ -15,24 +15,30 @@ export const NAV: { label: string; href: string; external?: boolean }[] = [
 
 export default function Masthead() {
   return (
-    <header className="pt-16 text-center max-w-4xl mx-auto px-6">
+    <header className="pt-10 sm:pt-16 text-center max-w-4xl mx-auto px-6">
       <Link href="/">
-        <h1 className="text-3xl sm:text-4xl mb-6">Money Down Capital</h1>
+        <h1 className="text-[1.75rem] sm:text-4xl mb-5 sm:mb-6">Money Down Capital</h1>
       </Link>
-      <nav className="flex justify-center flex-wrap gap-x-5 sm:gap-x-7 gap-y-2 text-base">
+      <nav className="flex justify-center flex-wrap gap-x-5 sm:gap-x-7 gap-y-1 text-base">
         {NAV.map((x) =>
           x.external ? (
-            <a key={x.href} href={x.href} target="_blank" rel="noopener noreferrer">
+            <a
+              key={x.href}
+              href={x.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-1"
+            >
               {x.label}
             </a>
           ) : (
-            <Link key={x.href} href={x.href}>
+            <Link key={x.href} href={x.href} className="py-1">
               {x.label}
             </Link>
           )
         )}
       </nav>
-      <hr className="mt-6 border-t border-neutral-300" />
+      <hr className="mt-5 sm:mt-6 border-t border-neutral-300" />
     </header>
   );
 }
