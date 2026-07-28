@@ -8,7 +8,7 @@ const MEMBERS = [
   { name: "Angela", role: "Partner", specialty: "Big Juan Bonanza", photo: "/team-angela.webp" },
   { name: "Darius", role: "Partner", specialty: "Le Digger", photo: "/team-darius.webp" },
   { name: "Andrew", role: "Partner", specialty: "Blackjack", photo: "/team-andrew.webp" },
-  { name: "Satvik", role: "Partner", specialty: "Wanted Dead or a Wild", photo: "/team-satvik.webp" },
+  { name: "Arul", role: "Partner", specialty: "Indian Baccarat", photo: "/team-arul.webp" },
   { name: "Rishid", role: "Partner", specialty: "Plinko", photo: "/team-rishid.webp" },
   { name: "Victor", role: "Partner", specialty: "Big Bass Bonanza", photo: "/team-victor.webp" },
 ];
