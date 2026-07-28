@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 
 export const NAV: { label: string; href: string; external?: boolean }[] = [
   { label: "Home", href: "/" },
@@ -12,15 +11,8 @@ export const NAV: { label: string; href: string; external?: boolean }[] = [
 export default function Masthead() {
   return (
     <header className="pt-16 text-center max-w-3xl mx-auto px-6">
-      <Link href="/" className="inline-block mb-6">
-        <Image
-          src="/mdc-logo.webp"
-          alt="Money Down Capital"
-          width={900}
-          height={900}
-          priority
-          className="w-32 sm:w-36 h-auto mx-auto"
-        />
+      <Link href="/">
+        <h1 className="text-3xl sm:text-4xl mb-6">Money Down Capital</h1>
       </Link>
       <nav className="flex justify-center flex-wrap gap-x-6 sm:gap-x-10 gap-y-2 text-base sm:text-lg">
         {NAV.map((x) =>
