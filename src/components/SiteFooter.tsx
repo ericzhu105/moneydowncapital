@@ -4,7 +4,7 @@ export default function SiteFooter() {
       <p className="italic text-lg leading-snug max-w-sm mx-auto text-balance">
         99% of investors quit before their big win. We are the 1%.
       </p>
-      <p className="mt-6 sm:mt-8 text-[11px] text-neutral-500 leading-relaxed max-w-md mx-auto">
+      <p className="mt-10 sm:mt-12 text-[11px] text-neutral-500 leading-relaxed max-w-md mx-auto">
         Money Down Capital is a private investment partnership. Investing is high-risk: the
         upside is real, but you can lose everything. No returns are guaranteed, and
         participation is limited to eligible partners.

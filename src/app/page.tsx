@@ -9,6 +9,18 @@ export default function Home() {
       <main className="max-w-3xl mx-auto px-6">
         {/* Hero */}
         <section className="text-center mt-8 sm:mt-10">
+          <a
+            href="/strategies"
+            className="reveal group inline-flex items-center gap-2 mb-7 rounded-full border border-neutral-300 px-3.5 py-1.5 text-xs sm:text-sm no-underline hover:no-underline hover:border-neutral-500 transition-colors"
+          >
+            <span className="rounded-full bg-neutral-900 text-white px-2 py-0.5 text-[10px] uppercase tracking-wide">
+              New
+            </span>
+            <span className="text-neutral-600">Our 2026 investing strategies</span>
+            <span aria-hidden className="text-neutral-500 transition-transform group-hover:translate-x-0.5">
+              →
+            </span>
+          </a>
           <h2 className="text-3xl sm:text-5xl leading-[1.15] tracking-tight">
             <span className="reveal reveal-1 block">Generational Wealth</span>
             <span className="reveal reveal-2 block">
@@ -16,7 +28,7 @@ export default function Home() {
             </span>
           </h2>
           <figure className="mt-6">
-            <div className="reveal reveal-3 mx-auto w-full max-w-3xl overflow-hidden">
+            <div className="reveal reveal-3 overflow-hidden -mx-6 w-[calc(100%+3rem)] max-w-3xl sm:mx-auto sm:w-full">
               <Image
                 src="/miners.webp"
                 alt="Two miners tunneling toward diamonds — one turns back just short of the reward"
