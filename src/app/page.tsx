@@ -49,7 +49,7 @@ export default function Home() {
               href="/how-it-works"
               className="group inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-300 px-6 py-2.5 text-base no-underline hover:no-underline hover:border-neutral-500 transition-colors"
             >
-              How it works
+              The fund
               <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
             </Link>
             <Link
