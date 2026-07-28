@@ -20,7 +20,7 @@ export default function TeamPage() {
       <main className="max-w-3xl mx-auto px-6">
         <h2 className="reveal text-2xl text-center mt-16 mb-3">Investment Team</h2>
         <p className="reveal reveal-2 text-center text-neutral-500 italic mb-12 max-w-xl mx-auto">
-          Every partner runs a signature specialty — the game they know cold.
+          Our seasoned investment team.
         </p>
 
         <div className="flex flex-wrap justify-center gap-8">
