@@ -25,7 +25,7 @@ export default function Home() {
               className="mx-auto w-full max-w-2xl h-auto"
             />
             <figcaption className="mt-4 text-sm text-neutral-500 italic">
-              A private investment partnership.
+              A high-stakes fund for the intrepid few.
             </figcaption>
           </figure>
         </section>
