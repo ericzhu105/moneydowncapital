@@ -2,8 +2,8 @@ import Link from "next/link";
 
 export const NAV: { label: string; href: string; external?: boolean }[] = [
   { label: "Home", href: "/" },
-  { label: "How It Works", href: "/how-it-works" },
   { label: "Investment Strategies", href: "/strategies" },
+  { label: "How It Works", href: "/how-it-works" },
   { label: "Investment Team", href: "/team" },
   { label: "Community", href: "https://discord.gg/A6vASFpEwp", external: true },
 ];
