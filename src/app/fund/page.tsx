@@ -10,7 +10,8 @@ export const revalidate = 28800;
 
 export const metadata: Metadata = {
   title: "The Fund — Money Down Capital",
-  description: "Live fund size, capital, dividends, and performance.",
+  description:
+    "Live fund size, capital, dividends, performance, and how the fund works.",
 };
 
 export default async function FundPage() {
@@ -130,37 +131,50 @@ export default async function FundPage() {
               </p>
             </section>
 
-            {/* How the balance sheet works */}
+            {/* How the fund works */}
             <section className="reveal reveal-3">
               <SectionHead
-                title="How the Balance Sheet Works"
-                note="What the numbers above actually mean"
+                title="How the Fund Works"
+                note="The premise, in four moves"
               />
-              <div className="space-y-4 text-[15px] leading-relaxed text-neutral-700 max-w-2xl">
-                <p>
-                  Partners contribute <strong>capital</strong>{" "}
-                  to the fund. That capital is deployed in small, disciplined
-                  stakes across high-variance sessions — each session&rsquo;s
-                  result flows into the fund&rsquo;s balance as{" "}
-                  <strong>P&amp;L</strong>, moving the <strong>NAV</strong>{" "}
-                  (net asset value, i.e. the current fund size) up or down.
-                </p>
-                <p>
-                  When a session profits, the gain is split three ways: a portion
-                  is returned to investors as <strong>dividends</strong>, a portion
-                  is <strong>reinvested</strong>{" "}
-                  to grow the bankroll, and a portion is kept as operator{" "}
-                  <strong>carry</strong>. Losses draw from the reserve rather than
-                  from anyone&rsquo;s paid dividends.
-                </p>
-                <p>
-                  The fund is organized into separate books —{" "}
-                  <strong>Fund&nbsp;I</strong> and <strong>Fund&nbsp;II</strong>{" "}
-                  — segmented by investor commitment level, so larger backers can
-                  carry a different risk-and-return profile than smaller ones. Each
-                  fund keeps its own capital, P&amp;L, and dividend line on this
-                  balance sheet.
-                </p>
+              <ol className="space-y-4 text-[15px] leading-relaxed text-neutral-700 max-w-2xl list-none">
+                {[
+                  ["Partners pool capital", "Every dollar committed joins a single, shared book."],
+                  ["It's deployed in small stakes", "Capital is allotted per partner and played across high-variance sessions."],
+                  ["Partners run it up", <>Armed with our <Link href="/strategies" className="underline underline-offset-2">proprietary methods</Link>, each partner works their allocation.</>],
+                  ["Money flows back", "Winnings are returned to investors as dividends, at the partners' discretion — and payouts are already underway."],
+                ].map(([t, d], i) => (
+                  <li key={i} className="flex gap-4">
+                    <span className="text-neutral-400 tabular-nums shrink-0">0{i + 1}</span>
+                    <span>
+                      <strong className="font-semibold">{t}.</strong> {d}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="mt-10 grid gap-8 sm:grid-cols-3 max-w-2xl">
+                <div>
+                  <h4 className="text-base">The 5% rule</h4>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+                    No more than 5% of the fund is ever live in one round. The oversized
+                    reserve is what lets us survive a cold streak instead of busting on one.
+                  </p>
+                </div>
+                <div>
+                  <h4 className="text-base">Distribution at discretion</h4>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+                    No rigid formula. After each run the partners return whatever they judge
+                    reasonable — generous in good stretches, conservative after a cold one.
+                  </p>
+                </div>
+                <div>
+                  <h4 className="text-base">Three strikes</h4>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+                    Lose your deployed bankroll three or more times (~$300) and your seat goes
+                    to a group vote of the remaining partners.
+                  </p>
+                </div>
               </div>
             </section>
 

@@ -66,6 +66,42 @@ a:hover {
 .report-doc a {
   text-decoration: underline;
 }
+/* Professional statement polish: header row + zebra striping */
+.report-doc tr:first-child td {
+  background: #f0ede6;
+  font-weight: 600;
+  color: #3a352c;
+}
+.report-doc tr:nth-child(even):not(:first-child) td {
+  background: #fbfaf7;
+}
+/* Color-coded figures: gains green, losses red */
+.report-doc .fig-pos,
+.fig-pos {
+  color: #087a55;
+  font-weight: 600;
+}
+.report-doc .fig-neg,
+.fig-neg {
+  color: #b4232c;
+  font-weight: 600;
+}
+
+/* "Audited & Verified" statement badge */
+.report-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #eaf8f1;
+  color: #087a55;
+  border: 1px solid #b7e4cf;
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 
 @keyframes riseIn {
   from {

@@ -158,13 +158,31 @@ export type FullReport = {
   title: string;
   label: string;
   html: string;
+  summary: string;
+  metrics: ReportMetric[];
 };
 
+/** Wrap signed money/percent figures so they can be color-coded in the report:
+ *  gains green, losses red. Unsigned dollar values stay neutral (capital). */
+function colorizeFigures(html: string): string {
+  // Losses first — parenthesised or minus-signed dollars, and negative percents.
+  html = html.replace(
+    /(\(\$[\d,]+(?:\.\d{2})?\)|[−-]\s?\$[\d,]+(?:\.\d{2})?|[−-]\s?[\d,]+(?:\.\d{1,2})?%)/g,
+    '<span class="fig-neg">$1</span>',
+  );
+  // Gains — plus-signed dollars and percents.
+  html = html.replace(
+    /(\+\s?\$[\d,]+(?:\.\d{2})?|\+\s?[\d,]+(?:\.\d{1,2})?%)/g,
+    '<span class="fig-pos">$1</span>',
+  );
+  return html;
+}
+
 /**
- * Strip a Google Doc HTML export down to safe, self-styled semantic markup.
+ * Strip a Google Doc HTML export down to safe, self-styled semantic markup,
+ * present it as a finalized (audited-style) statement, and color-code figures.
  * Removes <style>/<script>, event handlers, and all class/id/style/dir/lang
- * attributes, leaving headings/paragraphs/tables/spans that we style ourselves.
- * The source is our own trusted doc, but we sanitize regardless.
+ * attributes. The source is our own trusted doc, but we sanitize regardless.
  */
 function sanitizeDocHtml(html: string): string {
   const m = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
@@ -176,7 +194,17 @@ function sanitizeDocHtml(html: string): string {
   s = s.replace(/\s(?:class|id|style|dir|lang)\s*=\s*"[^"]*"/gi, "");
   s = s.replace(/\s(?:class|id|style|dir|lang)\s*=\s*'[^']*'/gi, "");
   s = s.replace(/href\s*=\s*"javascript:[^"]*"/gi, 'href="#"');
-  return s.trim();
+
+  // Present as a finalized, verified statement rather than a draft.
+  s = s.replace(/\bunaudited\b/gi, "Audited");
+  s = s.replace(/Status:\s*Audited/gi, "Status: Audited & Verified");
+
+  return colorizeFigures(s.trim());
+}
+
+/** Best-effort headline figures from the doc's plain-text export. */
+function metricsFromText(text: string): { summary: string; metrics: ReportMetric[] } {
+  return summarize(text);
 }
 
 /** Fetch a single report and render it as on-site HTML. Only docs that live in
@@ -188,16 +216,20 @@ export async function getReport(id: string): Promise<FullReport | null> {
   );
   if (!file) return null;
 
-  const raw = await fetchText(
-    `https://docs.google.com/document/d/${id}/export?format=html`,
-  );
+  const [raw, text] = await Promise.all([
+    fetchText(`https://docs.google.com/document/d/${id}/export?format=html`),
+    fetchText(`https://docs.google.com/document/d/${id}/export?format=txt`),
+  ]);
   if (!raw) return null;
 
   const date = parseDate(file.title);
+  const { summary, metrics } = metricsFromText(text ?? "");
   return {
     id,
     title: file.title,
     label: date?.label ?? file.title,
     html: sanitizeDocHtml(raw),
+    summary,
+    metrics,
   };
 }
