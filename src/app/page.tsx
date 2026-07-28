@@ -27,7 +27,7 @@ export default function Home() {
               />
             </div>
             <figcaption className="reveal reveal-4 mt-3 text-sm text-neutral-500 italic">
-              A high-stakes fund for the intrepid few.
+              A high risk quantitative firm.
             </figcaption>
           </figure>
         </section>

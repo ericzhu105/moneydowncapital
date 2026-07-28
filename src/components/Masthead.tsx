@@ -6,6 +6,11 @@ export const NAV: { label: string; href: string; external?: boolean }[] = [
   { label: "How It Works", href: "/how-it-works" },
   { label: "Investment Team", href: "/team" },
   { label: "Community", href: "https://discord.gg/A6vASFpEwp", external: true },
+  {
+    label: "Become an LP",
+    href: "https://docs.google.com/forms/d/e/1FAIpQLSfXt8lKdqxAysN_iPag-AoNEcSqyNWiSwDxKHwHZBLreHM3Ew/viewform?usp=header",
+    external: true,
+  },
 ];
 
 export default function Masthead() {
