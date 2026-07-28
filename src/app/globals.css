@@ -87,6 +87,18 @@ a:hover {
   font-weight: 600;
 }
 
+/* Session learnings — the doc's operational observations, hoisted above the
+   statement body and set apart with the fund's paper accent. */
+.report-learnings {
+  border-left: 3px solid #d8d1c2;
+  background: #faf9f6;
+  border-radius: 0 6px 6px 0;
+  padding: 0.9rem 1.2rem;
+  color: #2b2b2b;
+  line-height: 1.7;
+  font-size: 15px;
+}
+
 /* "Audited & Verified" statement badge */
 .report-badge {
   display: inline-flex;

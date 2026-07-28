@@ -17,7 +17,7 @@ export default function Home() {
             <span className="rounded-full bg-neutral-900 text-white px-2 py-0.5 text-[10px] uppercase tracking-wide">
               New
             </span>
-            <span className="text-neutral-600">Our 2026 investing strategies</span>
+            <span className="text-neutral-600">Our 2026 slot &amp; table-game strategies</span>
             <span aria-hidden className="text-neutral-500 transition-transform group-hover:translate-x-0.5">
               →
             </span>
@@ -28,8 +28,12 @@ export default function Home() {
               is made by the <em className="italic">bold</em>.
             </span>
           </h2>
+          <p className="reveal reveal-3 mx-auto mt-4 max-w-xl text-base sm:text-lg text-neutral-600">
+            We pool partner capital and run it up on slots, blackjack, and
+            baccarat.
+          </p>
           <figure className="mt-5">
-            <div className="reveal reveal-3 overflow-hidden -mx-6 w-[calc(100%+3rem)] sm:mx-auto sm:w-full sm:flex sm:justify-center">
+            <div className="reveal reveal-4 overflow-hidden -mx-6 w-[calc(100%+3rem)] sm:mx-auto sm:w-full sm:flex sm:justify-center">
               <Image
                 src="/miners.webp"
                 alt="Two miners tunneling toward diamonds — one turns back just short of the reward"
@@ -39,12 +43,12 @@ export default function Home() {
                 className="kenburns w-full h-auto sm:w-auto sm:max-h-[34vh]"
               />
             </div>
-            <figcaption className="reveal reveal-4 mt-2 text-sm text-neutral-500 italic">
+            <figcaption className="reveal reveal-5 mt-2 text-sm text-neutral-500 italic">
               A high-risk quantitative firm investing in slots and other casino games.
             </figcaption>
           </figure>
 
-          <div className="reveal reveal-4 mt-4 flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
+          <div className="reveal reveal-5 mt-4 flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
             <Link
               href="/fund"
               className="group inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-300 px-6 py-2.5 text-base no-underline hover:no-underline hover:border-neutral-500 transition-colors"

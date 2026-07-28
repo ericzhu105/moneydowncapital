@@ -160,6 +160,9 @@ export type FullReport = {
   html: string;
   summary: string;
   metrics: ReportMetric[];
+  /** The doc's "Operational observations" prose, pulled out of the statement
+   *  body so it can be surfaced near the top as session learnings. */
+  learnings: string | null;
 };
 
 /** Wrap signed money/percent figures so they can be color-coded in the report:
@@ -202,6 +205,26 @@ function sanitizeDocHtml(html: string): string {
   return colorizeFigures(s.trim());
 }
 
+/**
+ * Lift the doc's "Operational observations" block (its heading + the paragraph
+ * that follows) out of the statement body. It reads as what management learned
+ * this session, so the page shows it up top instead of mid-document. Returns the
+ * remaining statement HTML plus the extracted prose — heading dropped, inline
+ * emphasis kept. If the doc has no such block, the HTML is returned untouched.
+ */
+function extractLearnings(html: string): { html: string; learnings: string | null } {
+  const block =
+    /<p[^>]*>\s*(?:<span[^>]*>\s*)?(?:operational observations|observations|learnings)\s*(?:<\/span>\s*)?<\/p>\s*(<p[^>]*>([\s\S]*?)<\/p>)/i;
+  const m = html.match(block);
+  if (!m) return { html, learnings: null };
+
+  const learnings = m[2].replace(/&nbsp;/g, " ").trim();
+  return {
+    html: html.replace(m[0], ""),
+    learnings: learnings ? learnings : null,
+  };
+}
+
 /** Best-effort headline figures from the doc's plain-text export. */
 function metricsFromText(text: string): { summary: string; metrics: ReportMetric[] } {
   return summarize(text);
@@ -224,13 +247,15 @@ export async function getReport(id: string): Promise<FullReport | null> {
 
   const date = parseDate(file.title);
   const { summary, metrics } = metricsFromText(text ?? "");
+  const { html, learnings } = extractLearnings(sanitizeDocHtml(raw));
   return {
     id,
     title: file.title,
     label: date?.label ?? file.title,
-    html: sanitizeDocHtml(raw),
+    html,
     summary,
     metrics,
+    learnings,
   };
 }
 

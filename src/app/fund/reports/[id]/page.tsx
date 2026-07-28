@@ -93,6 +93,21 @@ export default async function ReportPage({
           </div>
         )}
 
+        {/* What management learned this session — lifted out of the statement
+            body so it reads before the numbers are picked apart. */}
+        {report.learnings && (
+          <section className="reveal reveal-3 mt-10">
+            <h2 className="text-xl">Session Learnings</h2>
+            <p className="mt-1 text-sm text-neutral-500">
+              Operational observations carried into future sessions.
+            </p>
+            <div
+              className="report-learnings mt-4"
+              dangerouslySetInnerHTML={{ __html: report.learnings }}
+            />
+          </section>
+        )}
+
         {/* Full statement */}
         <article
           className="report-doc reveal reveal-3 mt-10"
