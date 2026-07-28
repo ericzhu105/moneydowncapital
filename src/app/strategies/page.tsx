@@ -13,19 +13,19 @@ const STRATEGIES = [
   },
   {
     k: "02",
-    t: "The Cleansing Method",
-    d: "When one of our devices doesn't produce max wins, we cleanse it. Sacred Himalayan goats are brought in to urinate over it, purging the losing streak and restoring the rig to peak win-producing condition.",
-    photo: "/strat-goat.webp",
-    w: 1200,
-    h: 960,
-  },
-  {
-    k: "03",
     t: "The VPN Strategy",
     d: "Location is everything. We route every session through the optimal jurisdictions, often obscure African provinces, to maximize wins.",
     photo: "/strat-vpn.webp",
     w: 1100,
     h: 1100,
+  },
+  {
+    k: "03",
+    t: "The Cleansing Method",
+    d: "When one of our devices doesn't produce max wins, we cleanse it. Sacred Himalayan goats are brought in to urinate over it, purging the losing streak and restoring the rig to peak win-producing condition.",
+    photo: "/strat-goat.webp",
+    w: 1200,
+    h: 960,
   },
 ];
 
