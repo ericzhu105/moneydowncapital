@@ -10,6 +10,7 @@ const MEMBERS = [
   { name: "Andrew", role: "Partner", specialty: "Blackjack", photo: "/team-andrew.webp" },
   { name: "Satvik", role: "Partner", specialty: "Wanted Dead or a Wild", photo: "/team-satvik.webp" },
   { name: "Rishid", role: "Partner", specialty: "Plinko", photo: "/team-rishid.webp" },
+  { name: "Victor", role: "Partner", specialty: "Big Bass Bonanza", photo: "/team-victor.webp" },
 ];
 
 export default function TeamPage() {
