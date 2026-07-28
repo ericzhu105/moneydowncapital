@@ -95,7 +95,11 @@ export default async function FundPage() {
               />
               {timeline.length >= 1 ? (
                 <>
-                  <PerformanceChart timeline={timeline} capital={data.capitalRaised} />
+                  <PerformanceChart
+                    timeline={timeline}
+                    capital={data.capitalRaised}
+                    current={data.fundSize}
+                  />
                   <TimelineTable timeline={timeline} />
                   <p className="mt-4 text-sm text-neutral-500">
                     Started with {formatUsd(data.capitalRaised)} ·{" "}

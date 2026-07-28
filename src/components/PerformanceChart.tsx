@@ -15,9 +15,11 @@ function fmt(n: number): string {
 export default function PerformanceChart({
   timeline,
   capital,
+  current,
 }: {
   timeline: TimelineSession[];
   capital: number;
+  current?: number;
 }) {
   // Start from the capital line, then extend through each session's closing NAV.
   const points: { label: string; value: number }[] = [
@@ -28,6 +30,11 @@ export default function PerformanceChart({
     const v = s.closing ?? running + s.pnl;
     running = v;
     points.push({ label: s.date, value: v });
+  }
+  // Close the line on the current fund size so the chart matches the headline.
+  if (current != null && Math.abs(current - running) > 0.005) {
+    points.push({ label: "Now", value: current });
+    running = current;
   }
 
   const W = 720;
