@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
 
@@ -38,10 +39,27 @@ export default function Home() {
                 className="kenburns w-full h-auto"
               />
             </div>
-            <figcaption className="reveal reveal-4 mt-3 text-sm text-neutral-500 italic">
+            <figcaption className="reveal reveal-4 mt-1.5 text-sm text-neutral-500 italic">
               A high risk quantitative firm.
             </figcaption>
           </figure>
+
+          <div className="reveal reveal-4 mt-10 flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
+            <Link
+              href="/how-it-works"
+              className="group inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-300 px-6 py-2.5 text-base no-underline hover:no-underline hover:border-neutral-500 transition-colors"
+            >
+              How it works
+              <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+            </Link>
+            <Link
+              href="/team"
+              className="group inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-300 px-6 py-2.5 text-base no-underline hover:no-underline hover:border-neutral-500 transition-colors"
+            >
+              Meet the investment team
+              <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+            </Link>
+          </div>
         </section>
       </main>
       <SiteFooter />

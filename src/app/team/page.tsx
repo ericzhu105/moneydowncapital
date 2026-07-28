@@ -3,13 +3,13 @@ import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
 
 const MEMBERS = [
-  { name: "Eric", role: "Partner", photo: "/team-eric.webp" },
-  { name: "Avi", role: "Partner", photo: "/team-avi.webp" },
-  { name: "Angela", role: "Partner", photo: "/team-angela.webp" },
-  { name: "Darius", role: "Partner", photo: "/team-darius.webp" },
-  { name: "Andrew", role: "Partner", photo: "/team-andrew.webp" },
-  { name: "Satvik", role: "Partner", photo: "/team-satvik.webp" },
-  { name: "Rishid", role: "Partner", photo: "/team-rishid.webp" },
+  { name: "Eric", role: "Partner", specialty: "Sugar Rush 1000", photo: "/team-eric.webp" },
+  { name: "Avi", role: "Partner", specialty: "Le Bandit", photo: "/team-avi.webp" },
+  { name: "Angela", role: "Partner", specialty: "Big Juan Bonanza", photo: "/team-angela.webp" },
+  { name: "Darius", role: "Partner", specialty: "Le Pharaoh", photo: "/team-darius.webp" },
+  { name: "Andrew", role: "Partner", specialty: "Blackjack", photo: "/team-andrew.webp" },
+  { name: "Satvik", role: "Partner", specialty: "Wanted Dead or a Wild", photo: "/team-satvik.webp" },
+  { name: "Rishid", role: "Partner", specialty: "Plinko", photo: "/team-rishid.webp" },
 ];
 
 export default function TeamPage() {
@@ -17,7 +17,10 @@ export default function TeamPage() {
     <>
       <Masthead />
       <main className="max-w-3xl mx-auto px-6">
-        <h2 className="reveal text-2xl text-center mt-16 mb-12">Investment Team</h2>
+        <h2 className="reveal text-2xl text-center mt-16 mb-3">Investment Team</h2>
+        <p className="reveal reveal-2 text-center text-neutral-500 italic mb-12 max-w-xl mx-auto">
+          Every partner runs a signature specialty — the game they know cold.
+        </p>
 
         <div className="flex flex-wrap justify-center gap-8">
           {MEMBERS.map((m, i) => (
@@ -40,8 +43,14 @@ export default function TeamPage() {
                 </div>
               )}
               <figcaption className="mt-3">
-                <div className="text-lg">{m.name}</div>
+                <div className="text-lg leading-tight">{m.name}</div>
                 <div className="text-sm text-neutral-500">{m.role}</div>
+                <div className="mt-3 text-[11px] uppercase tracking-[0.12em] text-neutral-400">
+                  Specialty
+                </div>
+                <div className="mt-1 inline-block rounded-full border border-neutral-300 px-3 py-1 text-xs text-neutral-700 leading-snug">
+                  {m.specialty}
+                </div>
               </figcaption>
             </figure>
           ))}

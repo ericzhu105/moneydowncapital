@@ -46,10 +46,25 @@ a:hover {
 .reveal-2 { animation-delay: 0.09s; }
 .reveal-3 { animation-delay: 0.16s; }
 .reveal-4 { animation-delay: 0.24s; }
+.reveal-5 { animation-delay: 0.32s; }
+.reveal-6 { animation-delay: 0.4s; }
 
 .kenburns {
   animation: slowZoom 24s ease-in-out infinite alternate;
   will-change: transform;
+}
+
+/* Never allow horizontal scroll (safety net for the full-bleed hero image) */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Disable the ken-burns zoom on mobile so the full-bleed image can't overflow */
+@media (max-width: 639px) {
+  .kenburns {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
