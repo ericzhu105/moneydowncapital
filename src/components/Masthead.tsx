@@ -19,7 +19,7 @@ export default function Masthead() {
           width={900}
           height={900}
           priority
-          className="w-56 sm:w-64 h-auto mx-auto"
+          className="w-32 sm:w-36 h-auto mx-auto"
         />
       </Link>
       <nav className="flex justify-center flex-wrap gap-x-6 sm:gap-x-10 gap-y-2 text-base sm:text-lg">
