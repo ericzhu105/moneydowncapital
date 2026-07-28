@@ -17,10 +17,10 @@ export default function Home() {
           </h2>
           <figure className="mt-10 reveal reveal-2">
             <Image
-              src="/miners-3.png"
+              src="/miners.webp"
               alt="Two miners tunneling toward diamonds — one turns back just short of the reward"
-              width={1536}
-              height={1024}
+              width={1500}
+              height={1000}
               priority
               className="mx-auto w-full max-w-2xl h-auto"
             />

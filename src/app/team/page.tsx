@@ -3,12 +3,12 @@ import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
 
 const MEMBERS = [
-  { name: "Eric", role: "Partner", photo: "/eric.png" },
-  { name: "Avi", role: "Partner", photo: "/avi-clean.png" },
-  { name: "Angela", role: "Partner", photo: "/tyrone.png" },
-  { name: "Darius", role: "Partner", photo: "/darius.png" },
-  { name: "Andrew", role: "Partner", photo: "/andrew.png" },
-  { name: "Satvik", role: "Partner", photo: "/satvik.png" },
+  { name: "Eric", role: "Partner", photo: "/team-eric.webp" },
+  { name: "Avi", role: "Partner", photo: "/team-avi.webp" },
+  { name: "Angela", role: "Partner", photo: "/team-angela.webp" },
+  { name: "Darius", role: "Partner", photo: "/team-darius.webp" },
+  { name: "Andrew", role: "Partner", photo: "/team-andrew.webp" },
+  { name: "Satvik", role: "Partner", photo: "/team-satvik.webp" },
 ];
 
 export default function TeamPage() {
@@ -25,9 +25,9 @@ export default function TeamPage() {
                 <Image
                   src={m.photo}
                   alt={m.name}
-                  width={300}
-                  height={300}
-                  className="w-full aspect-square object-cover border border-neutral-300"
+                  width={800}
+                  height={800}
+                  className="w-full aspect-square object-cover"
                 />
               ) : (
                 <div className="w-full aspect-square bg-neutral-100 border border-neutral-300 flex items-center justify-center text-neutral-400 text-xs italic">
