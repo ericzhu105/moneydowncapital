@@ -7,7 +7,7 @@ const STRATEGIES = [
     k: "01",
     t: "The Screen Scratching Method",
     d: "Our flagship edge. We have mapped the precise angles and pressure at which to scratch the screen mid-spin to coax the reels toward maximum payouts, a technique refined over tens of thousands of hours at the screen.",
-    photo: "/screen-scratching-2.png",
+    photo: "/screen-scratching-3.png",
     w: 1543,
     h: 1019,
   },
@@ -15,7 +15,7 @@ const STRATEGIES = [
     k: "02",
     t: "The Cleansing Method",
     d: "When one of our devices doesn't produce max wins, we cleanse it. Sacred Himalayan goats are brought in to urinate over it, purging the losing streak and restoring the rig to peak win-producing condition.",
-    photo: "/goat-baptism.png",
+    photo: "/goat-baptism-2.png",
     w: 1402,
     h: 1122,
   },
@@ -23,7 +23,7 @@ const STRATEGIES = [
     k: "03",
     t: "The VPN Strategy",
     d: "Location is everything. We route every session through the optimal jurisdictions, often obscure African provinces, to maximize wins.",
-    photo: "/vpn-strategy-3.png",
+    photo: "/vpn-strategy-4.png",
     w: 1254,
     h: 1254,
   },
@@ -54,7 +54,7 @@ export default function StrategiesPage() {
                     alt={s.t}
                     width={s.w}
                     height={s.h}
-                    className="w-auto h-auto max-h-[520px] max-w-full mx-auto border border-neutral-300"
+                    className="w-auto h-auto max-h-[520px] max-w-full mx-auto"
                   />
                 ) : (
                   <div className="w-full aspect-[4/3] bg-neutral-100 border border-neutral-300 flex items-center justify-center text-neutral-400 text-xs italic">

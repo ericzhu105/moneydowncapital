@@ -12,25 +12,19 @@ export default function Home() {
           <h2 className="reveal text-3xl sm:text-5xl leading-[1.15] tracking-tight">
             <span className="block">Generational Wealth</span>
             <span className="block">
-              is made by the{" "}
-              <em className="font-bold italic tracking-wide underline decoration-[1.5px] underline-offset-[6px]">
-                bold
-              </em>
-              .
+              is made by the <em className="italic">bold</em>.
             </span>
           </h2>
           <figure className="mt-10 reveal reveal-2">
-            <div className="mx-auto w-full max-w-xl overflow-hidden">
-              <Image
-                src="/miners-2.png"
-                alt="Two miners tunneling toward diamonds — one turns back just short of the reward"
-                width={1448}
-                height={1086}
-                priority
-                className="w-full h-auto kenburns"
-              />
-            </div>
-            <figcaption className="mt-3 text-sm text-neutral-500 italic">
+            <Image
+              src="/miners-3.png"
+              alt="Two miners tunneling toward diamonds — one turns back just short of the reward"
+              width={1536}
+              height={1024}
+              priority
+              className="mx-auto w-full max-w-2xl h-auto"
+            />
+            <figcaption className="mt-4 text-sm text-neutral-500 italic">
               A private investment partnership.
             </figcaption>
           </figure>
