@@ -22,8 +22,8 @@ a:hover {
 @keyframes riseIn {
   from {
     opacity: 0;
-    transform: translateY(24px);
-    filter: blur(8px);
+    transform: translateY(10px);
+    filter: blur(2px);
   }
   to {
     opacity: 1;
@@ -39,13 +39,13 @@ a:hover {
 .reveal {
   opacity: 0;
   will-change: transform, opacity, filter;
-  animation: riseIn 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: riseIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 /* Staggered entrance — each step eases in a beat after the last */
-.reveal-1 { animation-delay: 0.1s; }
-.reveal-2 { animation-delay: 0.28s; }
-.reveal-3 { animation-delay: 0.5s; }
-.reveal-4 { animation-delay: 0.72s; }
+.reveal-1 { animation-delay: 0.06s; }
+.reveal-2 { animation-delay: 0.16s; }
+.reveal-3 { animation-delay: 0.28s; }
+.reveal-4 { animation-delay: 0.4s; }
 
 .kenburns {
   animation: slowZoom 24s ease-in-out infinite alternate;
