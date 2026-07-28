@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
-import { getFundData, formatUsd, type Session } from "@/lib/fund";
-import { getReports, type Report } from "@/lib/reports";
+import { getFundData, formatUsd } from "@/lib/fund";
+import {
+  getReports,
+  getSessionTimeline,
+  type Report,
+  type TimelineSession,
+} from "@/lib/reports";
 
 // Route-level ISR: the page is regenerated at most every 8 hours (~3x/day).
 export const revalidate = 28800;
@@ -15,7 +20,11 @@ export const metadata: Metadata = {
 };
 
 export default async function FundPage() {
-  const [data, reports] = await Promise.all([getFundData(), getReports()]);
+  const [data, reports, timeline] = await Promise.all([
+    getFundData(),
+    getReports(),
+    getSessionTimeline(),
+  ]);
   const dividendsOutstanding = Math.max(
     0,
     data.capitalRaised - data.dividendsPaid,
@@ -77,19 +86,21 @@ export default async function FundPage() {
               />
             </section>
 
-            {/* Fund size over time */}
+            {/* Fund size over time — built from the session P&L reports */}
             <section className="reveal reveal-3">
               <SectionHead
                 title="Fund Size Over Time"
-                note="Balance after each investing session"
+                note="Built from each session report — profit above your capital, red zone below"
               />
-              {data.sessions.length >= 2 ? (
+              {timeline.length >= 1 ? (
                 <>
-                  <FundLineChart
-                    sessions={data.sessions}
-                    baseline={data.capitalRaised}
-                  />
-                  <SessionsTable sessions={data.sessions} />
+                  <PerformanceChart timeline={timeline} capital={data.capitalRaised} />
+                  <TimelineTable timeline={timeline} />
+                  <p className="mt-4 text-sm text-neutral-500">
+                    Started with {formatUsd(data.capitalRaised)} ·{" "}
+                    {formatUsd(data.fundSize)} now ·{" "}
+                    {formatUsd(data.dividendsPaid)} paid back to investors.
+                  </p>
                 </>
               ) : (
                 <EmptyState />
@@ -106,19 +117,22 @@ export default async function FundPage() {
                 {data.investors.map((inv) => {
                   const max = Math.max(...data.investors.map((i) => i.amount), 1);
                   return (
-                    <div key={inv.name} className="flex items-center gap-4">
-                      <div className="w-28 shrink-0 text-sm">{inv.name}</div>
-                      <div className="flex-1 h-2.5 bg-neutral-200 rounded-full overflow-hidden">
+                    <div key={inv.name} className="flex items-center gap-3">
+                      <div className="w-16 sm:w-28 shrink-0 text-sm truncate">
+                        {inv.name}
+                      </div>
+                      <div className="flex-1 min-w-0 h-2.5 bg-neutral-200 rounded-full overflow-hidden">
                         <div
                           className="h-full bg-neutral-800 rounded-full"
                           style={{ width: `${(inv.amount / max) * 100}%` }}
                         />
                       </div>
-                      <div className="w-40 shrink-0 text-right text-sm tabular-nums text-neutral-600">
+                      <div className="w-24 sm:w-40 shrink-0 text-right text-sm tabular-nums text-neutral-600">
                         {formatUsd(inv.amount)}
-                        <span className="text-neutral-400">
-                          {" "}
-                          · {formatUsd(inv.dividends)} div
+                        <span className="block sm:inline text-neutral-400">
+                          <span className="hidden sm:inline"> · </span>
+                          {formatUsd(inv.dividends)}
+                          <span className="hidden sm:inline"> div</span>
                         </span>
                       </div>
                     </div>
@@ -262,9 +276,9 @@ function SectionHead({ title, note }: { title: string; note: string }) {
 function EmptyState() {
   return (
     <div className="border border-dashed border-neutral-300 rounded-lg p-8 text-center text-sm text-neutral-500 italic">
-      Session history will appear here once a{" "}
-      <span className="not-italic font-medium">Sessions</span>{" "}
-      tab (Date · P&amp;L · Fund Size · Dividends) is added to the ledger.
+      The performance timeline builds itself from the session P&amp;L reports in
+      the fund&rsquo;s Drive folder. Publish a session report and it appears here
+      automatically.
     </div>
   );
 }
@@ -343,43 +357,45 @@ function LegendItem({
   );
 }
 
-function FundLineChart({
-  sessions,
-  baseline,
+function PerformanceChart({
+  timeline,
+  capital,
 }: {
-  sessions: Session[];
-  baseline: number;
+  timeline: TimelineSession[];
+  capital: number;
 }) {
-  // Prefer explicit fund size; otherwise reconstruct from cumulative P&L.
-  let running = baseline;
-  const values = sessions.map((s) => {
-    if (s.fundSize != null && s.fundSize > 0) {
-      running = s.fundSize;
-      return s.fundSize;
-    }
-    running += s.pnl;
-    return running;
-  });
+  // Start from the capital line, then extend through each session's closing NAV.
+  let running = capital;
+  const points: { label: string; value: number }[] = [
+    { label: "Capital in", value: capital },
+  ];
+  for (const s of timeline) {
+    const v = s.closing ?? running + s.pnl;
+    running = v;
+    points.push({ label: s.date, value: v });
+  }
 
   const W = 720;
   const H = 260;
-  const padX = 12;
-  const padTop = 20;
+  const padX = 14;
+  const padTop = 24;
   const padBottom = 34;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const values = points.map((p) => p.value);
+  const min = Math.min(...values, capital);
+  const max = Math.max(...values, capital);
   const span = max - min || 1;
 
   const x = (i: number) =>
-    padX + (i * (W - padX * 2)) / Math.max(sessions.length - 1, 1);
+    padX + (i * (W - padX * 2)) / Math.max(points.length - 1, 1);
   const y = (v: number) =>
     padTop + (1 - (v - min) / span) * (H - padTop - padBottom);
 
-  const line = values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
-  const area = `${padX},${H - padBottom} ${line} ${x(values.length - 1)},${
-    H - padBottom
-  }`;
-  const lastIdx = values.length - 1;
+  const yBase = y(capital);
+  const linePts = points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ");
+  const areaPts = `${x(0)},${yBase} ${linePts} ${x(points.length - 1)},${yBase}`;
+  const last = points.length - 1;
+  const lastVal = points[last].value;
+  const up = lastVal >= capital;
 
   return (
     <figure>
@@ -387,62 +403,86 @@ function FundLineChart({
         viewBox={`0 0 ${W} ${H}`}
         className="w-full h-auto"
         role="img"
-        aria-label="Line chart of fund size after each investing session"
+        aria-label="Fund value across investing sessions, relative to capital invested"
       >
-        <polygon points={area} fill="#111111" opacity="0.05" />
+        <defs>
+          <clipPath id="pc-above">
+            <rect x="0" y="0" width={W} height={yBase} />
+          </clipPath>
+          <clipPath id="pc-below">
+            <rect x="0" y={yBase} width={W} height={H - yBase} />
+          </clipPath>
+        </defs>
+        {/* profit zone (green) above capital; red zone below */}
+        <polygon points={areaPts} fill="#087a55" opacity="0.16" clipPath="url(#pc-above)" />
+        <polygon points={areaPts} fill="#b4232c" opacity="0.14" clipPath="url(#pc-below)" />
+        {/* capital baseline */}
+        <line
+          x1={padX}
+          y1={yBase}
+          x2={W - padX}
+          y2={yBase}
+          stroke="#9a9a9a"
+          strokeWidth="1"
+          strokeDasharray="4 4"
+        />
+        <text x={padX} y={yBase - 6} fontSize="11" fill="#9a9a9a">
+          Capital in · {formatUsd(capital)}
+        </text>
+        {/* NAV line */}
         <polyline
-          points={line}
+          points={linePts}
           fill="none"
-          stroke="#111111"
-          strokeWidth="2"
+          stroke={up ? "#087a55" : "#b4232c"}
+          strokeWidth="2.5"
           strokeLinejoin="round"
           strokeLinecap="round"
         />
-        {/* end marker */}
-        <circle cx={x(lastIdx)} cy={y(values[lastIdx])} r="4" fill="#111111" />
-        {/* value label on the last point */}
-        <text
-          x={x(lastIdx)}
-          y={y(values[lastIdx]) - 10}
-          textAnchor="end"
-          fontSize="13"
-          fill="#111111"
-        >
-          {formatUsd(values[lastIdx])}
+        <circle cx={x(last)} cy={y(lastVal)} r="4" fill={up ? "#087a55" : "#b4232c"} />
+        <text x={x(last)} y={y(lastVal) - 10} textAnchor="end" fontSize="13" fill="#111111">
+          {formatUsd(lastVal)}
         </text>
-        {/* date axis: first + last */}
+        {/* x-axis: first + last labels */}
         <text x={padX} y={H - 12} fontSize="12" fill="#9a9a9a">
-          {sessions[0].date}
+          {points[0].label}
         </text>
         <text x={W - padX} y={H - 12} textAnchor="end" fontSize="12" fill="#9a9a9a">
-          {sessions[lastIdx].date}
+          {points[last].label}
         </text>
       </svg>
+      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <LegendItem swatch="bg-emerald-600" label="Profit zone" value="above capital" />
+        <LegendItem swatch="bg-red-600" label="Red zone" value="below capital" />
+      </div>
     </figure>
   );
 }
 
-function SessionsTable({ sessions }: { sessions: Session[] }) {
+function TimelineTable({ timeline }: { timeline: TimelineSession[] }) {
   return (
     <div className="mt-6 overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-neutral-400 border-b border-neutral-200">
-            <th className="py-2 font-normal">Date</th>
+            <th className="py-2 font-normal">Session</th>
             <th className="py-2 font-normal text-right">P&amp;L</th>
-            <th className="py-2 font-normal text-right">Fund Size</th>
+            <th className="py-2 font-normal text-right">Closing NAV</th>
           </tr>
         </thead>
         <tbody>
-          {sessions.map((s, i) => (
-            <tr key={i} className="border-b border-neutral-100">
+          {timeline.map((s) => (
+            <tr key={s.id} className="border-b border-neutral-100">
               <td className="py-2">{s.date}</td>
-              <td className="py-2 text-right tabular-nums">
+              <td
+                className={`py-2 text-right tabular-nums ${
+                  s.pnl >= 0 ? "text-emerald-700" : "text-red-600"
+                }`}
+              >
                 {s.pnl >= 0 ? "+" : "−"}
                 {formatUsd(Math.abs(s.pnl))}
               </td>
               <td className="py-2 text-right tabular-nums text-neutral-600">
-                {s.fundSize != null ? formatUsd(s.fundSize) : "—"}
+                {s.closing != null ? formatUsd(s.closing) : "—"}
               </td>
             </tr>
           ))}

@@ -9,10 +9,10 @@ export default function Home() {
       <Masthead />
       <main className="max-w-3xl mx-auto px-6">
         {/* Hero */}
-        <section className="text-center mt-8 sm:mt-10">
+        <section className="text-center mt-5 sm:mt-6">
           <a
             href="/strategies"
-            className="reveal group inline-flex items-center gap-2 mb-7 rounded-full border border-neutral-300 px-3.5 py-1.5 text-xs sm:text-sm no-underline hover:no-underline hover:border-neutral-500 transition-colors"
+            className="reveal group inline-flex items-center gap-2 mb-5 rounded-full border border-neutral-300 px-3.5 py-1.5 text-xs sm:text-sm no-underline hover:no-underline hover:border-neutral-500 transition-colors"
           >
             <span className="rounded-full bg-neutral-900 text-white px-2 py-0.5 text-[10px] uppercase tracking-wide">
               New
@@ -28,23 +28,23 @@ export default function Home() {
               is made by the <em className="italic">bold</em>.
             </span>
           </h2>
-          <figure className="mt-6">
-            <div className="reveal reveal-3 overflow-hidden -mx-6 w-[calc(100%+3rem)] max-w-3xl sm:mx-auto sm:w-full">
+          <figure className="mt-5">
+            <div className="reveal reveal-3 overflow-hidden -mx-6 w-[calc(100%+3rem)] sm:mx-auto sm:w-full sm:flex sm:justify-center">
               <Image
                 src="/miners.webp"
                 alt="Two miners tunneling toward diamonds — one turns back just short of the reward"
                 width={1500}
                 height={1000}
                 priority
-                className="kenburns w-full h-auto"
+                className="kenburns w-full h-auto sm:w-auto sm:max-h-[42vh]"
               />
             </div>
-            <figcaption className="reveal reveal-4 mt-1.5 text-sm text-neutral-500 italic">
+            <figcaption className="reveal reveal-4 mt-2 text-sm text-neutral-500 italic">
               A high risk quantitative firm.
             </figcaption>
           </figure>
 
-          <div className="reveal reveal-4 mt-6 flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
+          <div className="reveal reveal-4 mt-5 flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
             <Link
               href="/fund"
               className="group inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-300 px-6 py-2.5 text-base no-underline hover:no-underline hover:border-neutral-500 transition-colors"

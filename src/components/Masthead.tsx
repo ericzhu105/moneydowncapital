@@ -57,7 +57,7 @@ export default function Masthead() {
   }, [open]);
 
   return (
-    <header className="pt-10 sm:pt-16 max-w-4xl mx-auto px-6">
+    <header className="pt-8 sm:pt-8 max-w-4xl mx-auto px-6">
       <div className="flex items-center justify-between sm:justify-center gap-3">
         <Link href="/" onClick={() => setOpen(false)}>
           <h1 className="text-2xl sm:text-4xl whitespace-nowrap">Money Down Capital</h1>
@@ -97,13 +97,13 @@ export default function Masthead() {
       </div>
 
       {/* Desktop nav */}
-      <nav className="hidden sm:flex justify-center flex-wrap gap-x-7 gap-y-1 text-base mt-6">
+      <nav className="hidden sm:flex justify-center flex-wrap gap-x-7 gap-y-1 text-base mt-5">
         {NAV.map((x) => (
           <NavLink key={x.href} item={x} />
         ))}
       </nav>
 
-      <hr className="mt-5 sm:mt-6 border-t border-neutral-300" />
+      <hr className="mt-4 sm:mt-5 border-t border-neutral-300" />
 
       {/* Mobile full-screen menu overlay */}
       {open && (

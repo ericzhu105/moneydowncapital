@@ -233,3 +233,45 @@ export async function getReport(id: string): Promise<FullReport | null> {
     metrics,
   };
 }
+
+/** Parse a metric string like "+$338.00" / "($50)" / "-12.3%" into a number. */
+function numFromMetric(s: string | undefined): number | null {
+  if (!s) return null;
+  const negative = /^\(.*\)$/.test(s.trim()) || /[−-]/.test(s);
+  const n = parseFloat(s.replace(/[^0-9.]/g, ""));
+  if (Number.isNaN(n)) return null;
+  return negative ? -n : n;
+}
+
+export type TimelineSession = {
+  id: string;
+  date: string; // e.g. "July 26"
+  sortKey: number;
+  opening: number | null;
+  closing: number | null;
+  pnl: number;
+};
+
+/**
+ * The fund's performance timeline, derived entirely from the session P&L docs in
+ * the Drive folder — ordered oldest → newest. Each doc's Opening / Closing NAV /
+ * Net P&L feed the fund's balance sheet, so dropping a new "…P&L" doc into the
+ * folder extends the timeline automatically. No cron, nothing stored.
+ */
+export async function getSessionTimeline(): Promise<TimelineSession[]> {
+  const reports = await getReports();
+  return reports
+    .map((r): TimelineSession => {
+      const value = (label: string) =>
+        r.metrics.find((m) => m.label === label)?.value;
+      const opening = numFromMetric(value("Opening"));
+      const closing = numFromMetric(value("Closing NAV"));
+      const pnlRaw = numFromMetric(value("Net P&L"));
+      const pnl =
+        pnlRaw ??
+        (closing != null && opening != null ? closing - opening : 0);
+      return { id: r.id, date: r.label, sortKey: r.sortKey, opening, closing, pnl };
+    })
+    .filter((s) => s.closing != null || s.pnl !== 0)
+    .sort((a, b) => a.sortKey - b.sortKey); // oldest first for charting
+}
