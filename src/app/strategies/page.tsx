@@ -34,8 +34,8 @@ export default function StrategiesPage() {
     <>
       <Masthead />
       <main className="max-w-3xl mx-auto px-6">
-        <h2 className="text-2xl text-center mt-16 mb-4">Investment Strategies</h2>
-        <p className="text-center text-neutral-500 italic mb-16 max-w-xl mx-auto">
+        <h2 className="reveal text-2xl text-center mt-16 mb-4">Investment Strategies</h2>
+        <p className="reveal reveal-2 text-center text-neutral-500 italic mb-16 max-w-xl mx-auto">
           A handful of proprietary methods, each earned the hard way.
         </p>
 
@@ -43,7 +43,8 @@ export default function StrategiesPage() {
           {STRATEGIES.map((s, i) => (
             <article
               key={s.k}
-              className={`flex flex-col gap-8 items-center md:items-start ${
+              style={{ animationDelay: `${0.3 + i * 0.14}s` }}
+              className={`reveal flex flex-col gap-8 items-center md:items-start ${
                 i % 2 === 1 ? "md:flex-row-reverse" : "md:flex-row"
               }`}
             >

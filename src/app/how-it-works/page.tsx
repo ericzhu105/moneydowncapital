@@ -38,14 +38,18 @@ export default function HowItWorksPage() {
     <>
       <Masthead />
       <main className="max-w-2xl mx-auto px-6">
-        <h2 className="text-2xl text-center mt-16 mb-4">How the Fund Works</h2>
-        <p className="text-center text-neutral-500 italic mb-16 max-w-xl mx-auto">
+        <h2 className="reveal text-2xl text-center mt-16 mb-4">How the Fund Works</h2>
+        <p className="reveal reveal-2 text-center text-neutral-500 italic mb-16 max-w-xl mx-auto">
           One simple, ruthless premise: put capital in the hands of those bold enough to run it up.
         </p>
 
         <div className="divide-y divide-neutral-300 border-t border-neutral-300">
-          {STEPS.map((s) => (
-            <div key={s.k} className="py-8 flex gap-6">
+          {STEPS.map((s, i) => (
+            <div
+              key={s.k}
+              className="reveal py-8 flex gap-6"
+              style={{ animationDelay: `${0.3 + i * 0.12}s` }}
+            >
               <div className="text-2xl text-neutral-400 shrink-0 w-10">{s.k}</div>
               <div>
                 <h3 className="text-xl">{s.t}</h3>

@@ -16,11 +16,15 @@ export default function TeamPage() {
     <>
       <Masthead />
       <main className="max-w-3xl mx-auto px-6">
-        <h2 className="text-2xl text-center mt-16 mb-12">Investment Team</h2>
+        <h2 className="reveal text-2xl text-center mt-16 mb-12">Investment Team</h2>
 
         <div className="flex flex-wrap justify-center gap-8">
           {MEMBERS.map((m, i) => (
-            <figure key={i} className="text-center w-36 sm:w-40 lg:w-44">
+            <figure
+              key={i}
+              className="reveal text-center w-36 sm:w-40 lg:w-44"
+              style={{ animationDelay: `${0.12 + i * 0.09}s` }}
+            >
               {m.photo ? (
                 <Image
                   src={m.photo}
