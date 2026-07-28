@@ -6,7 +6,7 @@ const MEMBERS = [
   { name: "Eric", role: "Partner", specialty: "Sugar Rush 1000", photo: "/team-eric.webp" },
   { name: "Avi", role: "Partner", specialty: "Le Bandit", photo: "/team-avi.webp" },
   { name: "Angela", role: "Partner", specialty: "Big Juan Bonanza", photo: "/team-angela.webp" },
-  { name: "Darius", role: "Partner", specialty: "Le Pharaoh", photo: "/team-darius.webp" },
+  { name: "Darius", role: "Partner", specialty: "Le Digger", photo: "/team-darius.webp" },
   { name: "Andrew", role: "Partner", specialty: "Blackjack", photo: "/team-andrew.webp" },
   { name: "Satvik", role: "Partner", specialty: "Wanted Dead or a Wild", photo: "/team-satvik.webp" },
   { name: "Rishid", role: "Partner", specialty: "Plinko", photo: "/team-rishid.webp" },
