@@ -6,7 +6,7 @@ const STRATEGIES = [
   {
     k: "01",
     t: "The Screen Scratching Method",
-    d: "Our flagship edge. We have mapped the precise angles and pressure at which to scratch the screen mid-spin to coax the reels toward maximum payouts, a technique refined over tens of thousands of hours at the screen.",
+    d: "We've mapped the exact angles to scratch the screen mid-spin and tip the reels toward maximum payouts.",
     photo: "/strat-scratch.webp",
     w: 1200,
     h: 792,
@@ -14,7 +14,7 @@ const STRATEGIES = [
   {
     k: "02",
     t: "The VPN Strategy",
-    d: "Location is everything. We route every session through the optimal jurisdictions, often obscure African provinces, to maximize wins.",
+    d: "We route every session through the optimal jurisdictions, often obscure African provinces, to maximize wins.",
     photo: "/strat-vpn.webp",
     w: 1100,
     h: 1100,
@@ -22,7 +22,7 @@ const STRATEGIES = [
   {
     k: "03",
     t: "The Cleansing Method",
-    d: "When one of our devices doesn't produce max wins, we cleanse it. Sacred Himalayan goats are brought in to urinate over it, purging the losing streak and restoring the rig to peak win-producing condition.",
+    d: "When a device stops winning, sacred Himalayan goats are brought in to urinate over it, resetting the rig to peak condition.",
     photo: "/strat-goat.webp",
     w: 1200,
     h: 960,
