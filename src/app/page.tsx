@@ -46,7 +46,7 @@ export default function Home() {
 
           <div className="reveal reveal-4 mt-6 flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
             <Link
-              href="/how-it-works"
+              href="/fund"
               className="group inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-300 px-6 py-2.5 text-base no-underline hover:no-underline hover:border-neutral-500 transition-colors"
             >
               The fund
