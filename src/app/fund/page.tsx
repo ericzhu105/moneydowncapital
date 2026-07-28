@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Masthead from "@/components/Masthead";
-import SessionRecording from "@/components/SessionRecording";
 import SiteFooter from "@/components/SiteFooter";
 import { getFundData, formatUsd, type Session } from "@/lib/fund";
 import { getReports, type Report } from "@/lib/reports";
@@ -20,250 +19,185 @@ export default async function FundPage() {
     0,
     data.capitalRaised - data.dividendsPaid,
   );
-  const returnOnCapital = data.capitalRaised
-    ? (data.totalPnl / data.capitalRaised) * 100
-    : 0;
-  const capitalMultiple = data.capitalRaised
-    ? data.fundSize / data.capitalRaised
-    : 0;
 
   return (
     <>
       <Masthead />
-      <main className="fund-overview-page">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <header className="fund-hero reveal">
-            <div className="fund-hero__topline">
-              <span>Money Down Capital</span>
-              <span className="fund-status">
-                <i aria-hidden />
-                Ledger current
-              </span>
-            </div>
-            <div className="fund-hero__copy">
-              <p>Investor capital statement</p>
-              <h1>Fund performance, made legible.</h1>
-              <span>
-                Capital contributed, current value, realized P&amp;L, and
-                distributions in one management-prepared overview.
-              </span>
-            </div>
+      <main className="max-w-3xl mx-auto px-6">
+        <h2 className="reveal text-2xl text-center mt-16 mb-3">The Fund</h2>
+        <p className="reveal reveal-2 text-center text-neutral-500 italic mb-14 max-w-xl mx-auto">
+          Synced from our ledger a few times a day — nothing here is stored.
+        </p>
 
-            {!data.ok ? (
-              <p className="fund-data-unavailable">
-                The fund ledger is momentarily unreachable. Please check back
-                shortly.
-              </p>
-            ) : (
-              <>
-                <div className="fund-value">
-                  <span>Current fund value</span>
-                  <strong>{formatUsd(data.fundSize)}</strong>
-                  <p className={data.totalPnl >= 0 ? "is-positive" : "is-negative"}>
-                    {data.totalPnl >= 0 ? "▲" : "▼"}{" "}
-                    {data.totalPnl >= 0 ? "+" : "−"}
-                    {formatUsd(Math.abs(data.totalPnl))} cumulative P&amp;L on{" "}
-                    {formatUsd(data.capitalRaised)} contributed capital
-                  </p>
-                </div>
+        {!data.ok ? (
+          <p className="text-center text-neutral-500 italic py-16">
+            The fund ledger is momentarily unreachable. Please check back shortly.
+          </p>
+        ) : (
+          <div className="space-y-20">
+            {/* Hero number */}
+            <section className="reveal reveal-2 text-center">
+              <div className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+                Current Fund Size
+              </div>
+              <div className="mt-3 text-5xl sm:text-6xl tracking-tight tabular-nums">
+                {formatUsd(data.fundSize)}
+              </div>
+              <div className="mt-3 text-sm text-neutral-500">
+                {data.totalPnl >= 0 ? "▲" : "▼"} {formatUsd(Math.abs(data.totalPnl))}{" "}
+                all-time {data.totalPnl >= 0 ? "profit" : "loss"} on{" "}
+                {formatUsd(data.capitalRaised)} raised
+              </div>
+            </section>
 
-                <section className="fund-kpi-grid" aria-label="Fund headline metrics">
-                  <Tile
-                    label="Capital invested"
-                    value={formatUsd(data.capitalRaised)}
-                    note="Contributed principal"
-                    tone="capital"
-                  />
-                  <Tile
-                    label="Cumulative P&L"
-                    value={`${data.totalPnl >= 0 ? "+" : "−"}${formatUsd(
-                      Math.abs(data.totalPnl),
-                    )}`}
-                    note={`${returnOnCapital >= 0 ? "+" : ""}${returnOnCapital.toFixed(
-                      2,
-                    )}% on contributed capital`}
-                    tone={data.totalPnl >= 0 ? "profit" : "loss"}
-                  />
-                  <Tile
-                    label="Distributions paid"
-                    value={formatUsd(data.dividendsPaid)}
-                    note="Returned to investors"
-                    tone="distribution"
-                  />
-                  <Tile
-                    label="Current multiple"
-                    value={`${capitalMultiple.toFixed(2)}x`}
-                    note={`${data.investors.length} recorded investors`}
-                    tone="value"
-                  />
-                </section>
-              </>
-            )}
-          </header>
+            {/* Metric tiles */}
+            <section className="reveal reveal-3 grid grid-cols-2 sm:grid-cols-4 gap-px bg-neutral-200 border border-neutral-200">
+              <Tile label="Capital Raised" value={formatUsd(data.capitalRaised)} />
+              <Tile
+                label="Total P&L"
+                value={`${data.totalPnl >= 0 ? "+" : "−"}${formatUsd(
+                  Math.abs(data.totalPnl),
+                )}`}
+              />
+              <Tile label="Dividends Paid" value={formatUsd(data.dividendsPaid)} />
+              <Tile label="Investors" value={String(data.investors.length)} />
+            </section>
 
-          {data.ok && (
-            <div className="fund-content reveal reveal-2">
-              <section className="fund-panel">
-                <SectionHead
-                  eyebrow="Capital account"
-                  title="Fund composition"
-                  note="Contributed principal and earned P&L inside current fund value"
-                />
-                <CompositionBar
-                  capital={data.capitalRaised}
-                  pnl={data.totalPnl}
-                  fundSize={data.fundSize}
-                />
-                <div className="fund-ratio-grid">
-                  <Ratio
-                    label="Return on contributed capital"
-                    value={`${returnOnCapital >= 0 ? "+" : ""}${returnOnCapital.toFixed(
-                      2,
-                    )}%`}
-                    tone={returnOnCapital >= 0 ? "positive" : "negative"}
-                  />
-                  <Ratio
-                    label="Capital currently represented in NAV"
-                    value={formatUsd(data.fundSize)}
-                    tone="capital"
-                  />
-                  <Ratio
-                    label="Distributions to date"
-                    value={formatUsd(data.dividendsPaid)}
-                    tone="distribution"
-                  />
-                </div>
-              </section>
+            {/* Fund composition */}
+            <section className="reveal reveal-3">
+              <SectionHead
+                title="Fund Composition"
+                note="How the current balance breaks down"
+              />
+              <CompositionBar
+                capital={data.capitalRaised}
+                pnl={data.totalPnl}
+                fundSize={data.fundSize}
+              />
+            </section>
 
-              <section className="fund-panel">
-                <SectionHead
-                  eyebrow="Performance history"
-                  title="Fund value over time"
-                  note="Closing balance after each recorded investing session"
-                />
-                {data.sessions.length >= 2 ? (
-                  <>
-                    <FundLineChart
-                      sessions={data.sessions}
-                      baseline={data.capitalRaised}
-                    />
-                    <SessionsTable sessions={data.sessions} />
-                  </>
-                ) : (
-                  <EmptyState />
-                )}
-              </section>
+            {/* Fund size over time */}
+            <section className="reveal reveal-3">
+              <SectionHead
+                title="Fund Size Over Time"
+                note="Balance after each investing session"
+              />
+              {data.sessions.length >= 2 ? (
+                <>
+                  <FundLineChart
+                    sessions={data.sessions}
+                    baseline={data.capitalRaised}
+                  />
+                  <SessionsTable sessions={data.sessions} />
+                </>
+              ) : (
+                <EmptyState />
+              )}
+            </section>
 
-              <section className="fund-panel">
-                <SectionHead
-                  eyebrow="Capital partners"
-                  title="Investor accounts"
-                  note="Recorded contributions and distributions paid to date"
-                />
-                <div className="investor-list">
-                  {data.investors.map((inv) => {
-                    const max = Math.max(
-                      ...data.investors.map((investor) => investor.amount),
-                      1,
-                    );
-                    return (
-                      <div key={inv.name} className="investor-row">
-                        <div className="investor-row__name">{inv.name}</div>
-                        <div className="investor-row__bar" aria-hidden>
-                          <div
-                            style={{ width: `${(inv.amount / max) * 100}%` }}
-                          />
-                        </div>
-                        <div className="investor-row__amount">
-                          <strong>{formatUsd(inv.amount)}</strong>
-                          <span>{formatUsd(inv.dividends)} distributed</span>
-                        </div>
+            {/* Investors */}
+            <section className="reveal reveal-3">
+              <SectionHead
+                title="Investors"
+                note="Contributions and dividends paid to date"
+              />
+              <div className="space-y-3">
+                {data.investors.map((inv) => {
+                  const max = Math.max(...data.investors.map((i) => i.amount), 1);
+                  return (
+                    <div key={inv.name} className="flex items-center gap-4">
+                      <div className="w-28 shrink-0 text-sm">{inv.name}</div>
+                      <div className="flex-1 h-2.5 bg-neutral-200 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-neutral-800 rounded-full"
+                          style={{ width: `${(inv.amount / max) * 100}%` }}
+                        />
                       </div>
-                    );
-                  })}
-                </div>
-                <div className="investor-summary">
-                  <span>
-                    <strong>{formatUsd(data.dividendsPaid)}</strong> distributed
-                  </span>
-                  <span>
-                    <strong>{formatUsd(dividendsOutstanding)}</strong> contributed
-                    capital net of distributions
-                  </span>
-                </div>
-              </section>
+                      <div className="w-40 shrink-0 text-right text-sm tabular-nums text-neutral-600">
+                        {formatUsd(inv.amount)}
+                        <span className="text-neutral-400">
+                          {" "}
+                          · {formatUsd(inv.dividends)} div
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-5 text-sm text-neutral-500">
+                {formatUsd(data.dividendsPaid)} paid out ·{" "}
+                {formatUsd(dividendsOutstanding)} of capital still on the table.
+              </p>
+            </section>
 
-              <section className="fund-panel">
-                <SectionHead
-                  eyebrow="Reporting library"
-                  title="Investor reports"
-                  note="Session-level P&L, capital bridges, strategy attribution, and management commentary"
-                />
-                {reports.length > 0 ? (
-                  <div className="report-card-list">
-                    {reports.map((report) => (
-                      <ReportCard key={report.id} report={report} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-neutral-500 italic">
-                    Reports will appear here as they are published to the fund
-                    ledger.
-                  </p>
-                )}
-              </section>
+            {/* How the balance sheet works */}
+            <section className="reveal reveal-3">
+              <SectionHead
+                title="How the Balance Sheet Works"
+                note="What the numbers above actually mean"
+              />
+              <div className="space-y-4 text-[15px] leading-relaxed text-neutral-700 max-w-2xl">
+                <p>
+                  Partners contribute <strong>capital</strong>{" "}
+                  to the fund. That capital is deployed in small, disciplined
+                  stakes across high-variance sessions — each session&rsquo;s
+                  result flows into the fund&rsquo;s balance as{" "}
+                  <strong>P&amp;L</strong>, moving the <strong>NAV</strong>{" "}
+                  (net asset value, i.e. the current fund size) up or down.
+                </p>
+                <p>
+                  When a session profits, the gain is split three ways: a portion
+                  is returned to investors as <strong>dividends</strong>, a portion
+                  is <strong>reinvested</strong>{" "}
+                  to grow the bankroll, and a portion is kept as operator{" "}
+                  <strong>carry</strong>. Losses draw from the reserve rather than
+                  from anyone&rsquo;s paid dividends.
+                </p>
+                <p>
+                  The fund is organized into separate books —{" "}
+                  <strong>Fund&nbsp;I</strong> and <strong>Fund&nbsp;II</strong>{" "}
+                  — segmented by investor commitment level, so larger backers can
+                  carry a different risk-and-return profile than smaller ones. Each
+                  fund keeps its own capital, P&amp;L, and dividend line on this
+                  balance sheet.
+                </p>
+              </div>
+            </section>
 
-              <section className="fund-panel fund-panel--explanation">
-                <SectionHead
-                  eyebrow="Method"
-                  title="How to read the capital account"
-                  note="The relationship between contributed capital, P&L, NAV, and distributions"
-                />
-                <div className="fund-explainer-grid">
-                  <p>
-                    <strong>Capital invested</strong> is the principal contributed
-                    by partners. It is the starting base against which cumulative
-                    P&amp;L is measured.
-                  </p>
-                  <p>
-                    <strong>Net asset value</strong> is the current fund value
-                    after recorded gains and losses. It can move above or below
-                    contributed capital.
-                  </p>
-                  <p>
-                    <strong>Distributions</strong> are amounts already returned to
-                    investors. They are shown separately from current NAV to avoid
-                    counting the same cash twice.
-                  </p>
+            {/* Reports library */}
+            <section className="reveal reveal-3">
+              <SectionHead
+                title="Investor Reports"
+                note="Session P&L write-ups, straight from the ledger"
+              />
+              {reports.length > 0 ? (
+                <div className="space-y-4">
+                  {reports.map((r) => (
+                    <ReportCard key={r.id} report={r} />
+                  ))}
                 </div>
-              </section>
-
-              <SessionRecording />
-            </div>
-          )}
-        </div>
+              ) : (
+                <p className="text-sm text-neutral-500 italic">
+                  Reports will appear here as they&rsquo;re published to the fund
+                  ledger.
+                </p>
+              )}
+            </section>
+          </div>
+        )}
       </main>
       <SiteFooter />
     </>
   );
 }
 
-function Tile({
-  label,
-  value,
-  note,
-  tone,
-}: {
-  label: string;
-  value: string;
-  note: string;
-  tone: "capital" | "profit" | "loss" | "distribution" | "value";
-}) {
+function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className={`fund-kpi fund-kpi--${tone}`}>
-      <span>{label}</span>
-      <strong>{value}</strong>
-      <small>{note}</small>
+    <div className="bg-[#f8f7f4] p-4 sm:p-5 text-center">
+      <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-400">
+        {label}
+      </div>
+      <div className="mt-1.5 text-xl sm:text-2xl tabular-nums">{value}</div>
     </div>
   );
 }
@@ -272,81 +206,51 @@ function ReportCard({ report }: { report: Report }) {
   return (
     <Link
       href={report.url}
-      className="report-card group"
+      className="group block border border-neutral-200 rounded-lg p-5 sm:p-6 no-underline hover:no-underline hover:border-neutral-400 transition-colors"
     >
-      <div className="report-card__topline">
-        <span>Final management report</span>
-        <span>
-          View statement <i aria-hidden>→</i>
+      <div className="flex items-baseline justify-between gap-4">
+        <div className="text-lg">{report.label} — Investor Report</div>
+        <span className="shrink-0 text-sm text-neutral-500 group-hover:text-neutral-800 transition-colors">
+          Read full report{" "}
+          <span className="inline-block transition-transform group-hover:translate-x-0.5">
+            →
+          </span>
         </span>
       </div>
-      <h3>{report.label} performance statement</h3>
       {report.metrics.length > 0 && (
-        <div className="report-card__metrics">
-          {report.metrics.slice(0, 4).map((metric) => (
-            <span
-              key={metric.label}
-              className={
-                metric.label === "Net P&L" || metric.label === "Return"
-                  ? "is-profit"
-                  : metric.label === "Opening"
-                    ? "is-capital"
-                    : "is-value"
-              }
-            >
-              <small>{metric.label}</small>
-              <strong>{metric.value}</strong>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
+          {report.metrics.map((m) => (
+            <span key={m.label}>
+              <span className="text-neutral-400">{m.label}</span>{" "}
+              <span className="text-neutral-800">{m.value}</span>
             </span>
           ))}
         </div>
       )}
       {report.summary && (
-        <p>{report.summary}</p>
+        <p className="mt-3 text-[15px] leading-relaxed text-neutral-600">
+          {report.summary}
+        </p>
       )}
     </Link>
   );
 }
 
-function SectionHead({
-  eyebrow,
-  title,
-  note,
-}: {
-  eyebrow: string;
-  title: string;
-  note: string;
-}) {
+function SectionHead({ title, note }: { title: string; note: string }) {
   return (
-    <div className="fund-section-head">
-      <p>{eyebrow}</p>
-      <h2>{title}</h2>
-      <span>{note}</span>
+    <div className="mb-6">
+      <h3 className="text-xl">{title}</h3>
+      <p className="text-sm text-neutral-500">{note}</p>
     </div>
   );
 }
 
 function EmptyState() {
   return (
-    <div className="fund-empty-state">
-      Session history will appear when dated closing balances are added to the
-      ledger.
-    </div>
-  );
-}
-
-function Ratio({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone: "positive" | "negative" | "capital" | "distribution";
-}) {
-  return (
-    <div className={`fund-ratio fund-ratio--${tone}`}>
-      <span>{label}</span>
-      <strong>{value}</strong>
+    <div className="border border-dashed border-neutral-300 rounded-lg p-8 text-center text-sm text-neutral-500 italic">
+      Session history will appear here once a{" "}
+      <span className="not-italic font-medium">Sessions</span>{" "}
+      tab (Date · P&amp;L · Fund Size · Dividends) is added to the ledger.
     </div>
   );
 }
@@ -365,21 +269,21 @@ function CompositionBar({
     const capPct = (capital / total) * 100;
     const profitPct = (pnl / total) * 100;
     return (
-      <div className="fund-composition">
-        <div className="fund-composition__bar">
+      <div>
+        <div className="flex w-full h-10 gap-0.5">
           <div
-            className="fund-composition__capital"
+            className="h-full bg-neutral-800 rounded-l-md flex items-center justify-center"
             style={{ width: `${capPct}%` }}
           />
           <div
-            className="fund-composition__profit"
+            className="h-full bg-neutral-400 rounded-r-md flex items-center justify-center"
             style={{ width: `${profitPct}%` }}
           />
         </div>
-        <div className="fund-composition__legend">
-          <LegendItem tone="capital" label="Capital invested" value={formatUsd(capital)} />
-          <LegendItem tone="profit" label="Earned P&L" value={`+${formatUsd(pnl)}`} />
-          <span>= {formatUsd(fundSize)} current value</span>
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          <LegendItem swatch="bg-neutral-800" label="Capital raised" value={formatUsd(capital)} />
+          <LegendItem swatch="bg-neutral-400" label="Profit" value={formatUsd(pnl)} />
+          <span className="text-neutral-400">= {formatUsd(fundSize)} fund size</span>
         </div>
       </div>
     );
@@ -387,40 +291,40 @@ function CompositionBar({
   // Loss: fund is below capital raised.
   const lossPct = capital ? (Math.min(Math.abs(pnl), capital) / capital) * 100 : 0;
   return (
-    <div className="fund-composition">
-      <div className="fund-composition__bar">
+    <div>
+      <div className="flex w-full h-10 gap-0.5">
         <div
-          className="fund-composition__capital"
+          className="h-full bg-neutral-800 rounded-l-md"
           style={{ width: `${100 - lossPct}%` }}
         />
         <div
-          className="fund-composition__loss"
+          className="h-full bg-neutral-300 rounded-r-md"
           style={{ width: `${lossPct}%` }}
         />
       </div>
-      <div className="fund-composition__legend">
-        <LegendItem tone="capital" label="Current value" value={formatUsd(fundSize)} />
-        <LegendItem tone="loss" label="Drawdown" value={`−${formatUsd(Math.abs(pnl))}`} />
-        <span>of {formatUsd(capital)} invested</span>
+      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <LegendItem swatch="bg-neutral-800" label="Remaining" value={formatUsd(fundSize)} />
+        <LegendItem swatch="bg-neutral-300" label="Loss" value={formatUsd(Math.abs(pnl))} />
+        <span className="text-neutral-400">of {formatUsd(capital)} raised</span>
       </div>
     </div>
   );
 }
 
 function LegendItem({
-  tone,
+  swatch,
   label,
   value,
 }: {
-  tone: "capital" | "profit" | "loss";
+  swatch: string;
   label: string;
   value: string;
 }) {
   return (
-    <span className={`fund-legend fund-legend--${tone}`}>
-      <i aria-hidden />
-      <span>{label}</span>
-      <strong>{value}</strong>
+    <span className="inline-flex items-center gap-2">
+      <span className={`inline-block w-3 h-3 rounded-sm ${swatch}`} aria-hidden />
+      <span className="text-neutral-600">{label}</span>
+      <span className="tabular-nums">{value}</span>
     </span>
   );
 }
@@ -471,33 +375,32 @@ function FundLineChart({
         role="img"
         aria-label="Line chart of fund size after each investing session"
       >
-        <polygon points={area} fill="#0f8a5f" opacity="0.12" />
+        <polygon points={area} fill="#111111" opacity="0.05" />
         <polyline
           points={line}
           fill="none"
-          stroke="#0f8a5f"
-          strokeWidth="3"
+          stroke="#111111"
+          strokeWidth="2"
           strokeLinejoin="round"
           strokeLinecap="round"
         />
         {/* end marker */}
-        <circle cx={x(lastIdx)} cy={y(values[lastIdx])} r="5" fill="#0f8a5f" />
+        <circle cx={x(lastIdx)} cy={y(values[lastIdx])} r="4" fill="#111111" />
         {/* value label on the last point */}
         <text
           x={x(lastIdx)}
           y={y(values[lastIdx]) - 10}
           textAnchor="end"
           fontSize="13"
-          fill="#0b5d43"
-          fontWeight="700"
+          fill="#111111"
         >
           {formatUsd(values[lastIdx])}
         </text>
         {/* date axis: first + last */}
-        <text x={padX} y={H - 12} fontSize="12" fill="#667085">
+        <text x={padX} y={H - 12} fontSize="12" fill="#9a9a9a">
           {sessions[0].date}
         </text>
-        <text x={W - padX} y={H - 12} textAnchor="end" fontSize="12" fill="#667085">
+        <text x={W - padX} y={H - 12} textAnchor="end" fontSize="12" fill="#9a9a9a">
           {sessions[lastIdx].date}
         </text>
       </svg>
@@ -507,24 +410,24 @@ function FundLineChart({
 
 function SessionsTable({ sessions }: { sessions: Session[] }) {
   return (
-    <div className="fund-sessions-table">
-      <table>
+    <div className="mt-6 overflow-x-auto">
+      <table className="w-full text-sm">
         <thead>
-          <tr>
-            <th>Date</th>
-            <th>P&amp;L</th>
-            <th>Fund value</th>
+          <tr className="text-left text-neutral-400 border-b border-neutral-200">
+            <th className="py-2 font-normal">Date</th>
+            <th className="py-2 font-normal text-right">P&amp;L</th>
+            <th className="py-2 font-normal text-right">Fund Size</th>
           </tr>
         </thead>
         <tbody>
           {sessions.map((s, i) => (
-            <tr key={i}>
-              <td>{s.date}</td>
-              <td className={s.pnl >= 0 ? "is-positive" : "is-negative"}>
+            <tr key={i} className="border-b border-neutral-100">
+              <td className="py-2">{s.date}</td>
+              <td className="py-2 text-right tabular-nums">
                 {s.pnl >= 0 ? "+" : "−"}
                 {formatUsd(Math.abs(s.pnl))}
               </td>
-              <td>
+              <td className="py-2 text-right tabular-nums text-neutral-600">
                 {s.fundSize != null ? formatUsd(s.fundSize) : "—"}
               </td>
             </tr>

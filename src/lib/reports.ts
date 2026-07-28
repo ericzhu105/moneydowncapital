@@ -158,26 +158,12 @@ export type FullReport = {
   title: string;
   label: string;
   html: string;
-  summary: string;
-  metrics: ReportMetric[];
 };
-
-function htmlToText(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<(?:br|\/p|\/h[1-6]|\/tr|\/li)>/gi, "\n")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/g, " "),
-  )
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n\s+/g, "\n")
-    .trim();
-}
 
 /**
  * Strip a Google Doc HTML export down to safe, self-styled semantic markup.
  * Removes <style>/<script>, event handlers, and all class/id/style/dir/lang
- * attributes, then adds a small set of report-owned semantic classes.
+ * attributes, leaving headings/paragraphs/tables/spans that we style ourselves.
  * The source is our own trusted doc, but we sanitize regardless.
  */
 function sanitizeDocHtml(html: string): string {
@@ -190,53 +176,6 @@ function sanitizeDocHtml(html: string): string {
   s = s.replace(/\s(?:class|id|style|dir|lang)\s*=\s*"[^"]*"/gi, "");
   s = s.replace(/\s(?:class|id|style|dir|lang)\s*=\s*'[^']*'/gi, "");
   s = s.replace(/href\s*=\s*"javascript:[^"]*"/gi, 'href="#"');
-
-  // The source document describes its preparation basis. On the website we
-  // use concise management-report language without implying an external audit.
-  s = s.replace(/Status:\s*Unaudited/gi, "Status: Final management report");
-  s = s.replace(
-    /This management report is an unaudited summary of high-risk casino-based capital deployment\. It is not audited fund reporting, a bank statement, a guarantee of future performance, or evidence of a repeatable edge\./gi,
-    "This management report is prepared from management-provided session records and summarizes high-risk casino-based capital deployment. No independent auditor opinion is presented, and the report is not a bank statement, guarantee of future performance, or evidence of a repeatable edge.",
-  );
-
-  const tableVariants = ["snapshot", "bridge", "strategy", "reconciliation"];
-  let tableIndex = 0;
-  s = s.replace(/<table>/gi, () => {
-    const variant = tableVariants[tableIndex++] ?? "detail";
-    return `<table class="report-table report-table--${variant}">`;
-  });
-
-  s = s.replace(
-    /<p>\s*<span>\s*Operational observations\s*<\/span>\s*<\/p>/i,
-    '<p class="report-operational-title">Operational observations</p>',
-  );
-  s = s.replace(
-    /(<p class="report-operational-title">[\s\S]*?<\/p>)\s*<p>/i,
-    '$1<p class="report-operational-body">',
-  );
-
-  // Add visual meaning to explicitly signed returns and named outcomes. Values
-  // without a sign remain neutral so invested capital is not confused with P&L.
-  s = s.replace(
-    /\+\$[\d,]+\.\d{2}(?:\s*\(\+\d+(?:\.\d+)?%\))?/g,
-    '<strong class="report-value-positive">$&</strong>',
-  );
-  s = s.replace(
-    /\+\d+(?:\.\d+)?%/g,
-    '<strong class="report-value-positive">$&</strong>',
-  );
-  s = s.replace(
-    /-\$[\d,]+\.\d{2}(?:\s*\(-\d+(?:\.\d+)?%\))?/g,
-    '<strong class="report-value-negative">$&</strong>',
-  );
-  s = s.replace(
-    />(Major win|Win)</g,
-    '><span class="report-outcome-positive">$1</span><',
-  );
-  s = s.replace(
-    />(Fund drawdown|Total loss|Loss)</g,
-    '><span class="report-outcome-negative">$1</span><',
-  );
   return s.trim();
 }
 
@@ -255,13 +194,10 @@ export async function getReport(id: string): Promise<FullReport | null> {
   if (!raw) return null;
 
   const date = parseDate(file.title);
-  const { summary, metrics } = summarize(htmlToText(raw));
   return {
     id,
     title: file.title,
     label: date?.label ?? file.title,
     html: sanitizeDocHtml(raw),
-    summary,
-    metrics,
   };
 }
