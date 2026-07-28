@@ -11,6 +11,7 @@ const MEMBERS = [
   { name: "Arul", role: "Partner", specialty: "Indian Baccarat", photo: "/team-arul.webp" },
   { name: "Rishid", role: "Partner", specialty: "Plinko", photo: "/team-rishid.webp" },
   { name: "Victor", role: "Partner", specialty: "Big Bass Bonanza", photo: "/team-victor.webp" },
+  { name: "Ethan", role: "Partner", specialty: "Roulette", photo: "/team-ethan.webp" },
 ];
 
 export default function TeamPage() {
