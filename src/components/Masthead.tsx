@@ -8,6 +8,7 @@ export const NAV: { label: string; href: string; external?: boolean }[] = [
   { label: "The Fund", href: "/fund" },
   { label: "Investment Strategies", href: "/strategies" },
   { label: "Investment Team", href: "/team" },
+  { label: "Current LPs", href: "/lps" },
   { label: "Community", href: "https://discord.gg/A6vASFpEwp", external: true },
   {
     label: "Become an LP",

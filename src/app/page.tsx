@@ -71,42 +71,28 @@ export default async function Home() {
             </Link>
           </div>
 
-          {/* Jump straight to the session highlight reel on the fund page.
-              Plain anchor (not next/link) so the browser scrolls to #highlights
-              natively after a full navigation. */}
-          <div className="reveal reveal-4 mt-5 flex justify-center">
-            <a
-              href="/fund#highlights"
-              className="group inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-sm text-neutral-600 no-underline hover:no-underline hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
-            >
-              <span
-                aria-hidden
-                className="grid h-6 w-6 place-items-center rounded-full border border-neutral-400 text-[9px] leading-none transition-colors group-hover:border-neutral-900 group-hover:bg-neutral-900 group-hover:text-white"
-              >
-                ▶
-              </span>
-              Watch the highlight reel
-            </a>
-          </div>
-
-          {/* Where the fund actually stands — stated plainly, not buried. */}
+          {/* Live fund position — compact, echoes the fund hero, links to the
+              full breakdown. Single teaser (the highlight reel lives on /fund). */}
           {fund.ok && (
             <Link
               href="/fund"
-              className="reveal reveal-4 group mt-6 mb-2 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm text-neutral-500 no-underline hover:no-underline"
+              className="reveal reveal-4 group mt-7 inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 no-underline hover:no-underline"
             >
-              <span className={down ? "text-red-700" : "text-emerald-700"}>
-                {`${down ? "Down" : "Up"} ${formatUsd(
-                  Math.abs(fund.realizedPnl),
-                )} to date`}
+              <span
+                className={`inline-flex items-baseline gap-1.5 text-lg sm:text-xl tabular-nums ${
+                  down ? "text-red-600" : "text-emerald-700"
+                }`}
+              >
+                <span aria-hidden className="text-sm">
+                  {down ? "▼" : "▲"}
+                </span>
+                {formatUsd(Math.abs(fund.realizedPnl))}
               </span>
-              <span>
-                {`${formatUsd(fund.currentNav)} NAV on ${formatUsd(
-                  fund.approvedCapital,
-                )} approved capital`}
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                {down ? "Loss (Due for a big win)" : "Gain"}
               </span>
-              <span className="underline underline-offset-2 decoration-neutral-300 group-hover:decoration-neutral-500">
-                See the numbers
+              <span className="text-xs text-neutral-400 underline decoration-neutral-300 underline-offset-4 transition-colors group-hover:text-neutral-700 group-hover:decoration-neutral-500">
+                See the numbers →
               </span>
             </Link>
           )}

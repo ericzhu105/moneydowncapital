@@ -5,8 +5,10 @@ import { LIVE_DATA_REVALIDATE_SECONDS } from "@/lib/live-data";
 const SHEET_ID =
   process.env.FUND_SHEET_ID ?? "1rnh-KuYJvnVcRQYQ9sgKwHJ9M8zLK2C-QwxABRy7mn8";
 
-// Public reporting reads only normalized, aggregate tabs. The private
-// Balance Sheet tab (gid 0) contains investor names and is never fetched here.
+// Fund reporting reads the normalized, aggregate tabs. The Balance Sheet tab
+// (gid 0) is the per-investor ledger; it feeds the published LP roster only
+// (see getLpRoster) and is deliberately kept out of every aggregate figure.
+const GID_BALANCE_SHEET = 0;
 const GID_METRICS = 1001;
 const GID_FUND_REGISTER = 2127894963;
 const GID_FUND_SESSIONS = 635670035;
@@ -307,3 +309,87 @@ export async function getFundData(): Promise<FundData> {
 // Re-exported so existing `import { formatUsd } from "@/lib/fund"` keeps working
 // while the implementation lives in one client-safe place.
 export { formatUsd } from "@/lib/format";
+
+/* ------------------------------------------------------------------------- *
+ * LP roster
+ *
+ * The Balance Sheet tab lists one row per investor per fund. The published
+ * roster aggregates those rows by person so a name appears once, and keeps
+ * pending contributions separate — pending capital is excluded from approved
+ * capital, NAV, and available capital everywhere else on the site, so it must
+ * not be summed into an LP's committed total either.
+ * ------------------------------------------------------------------------- */
+
+export type Lp = {
+  name: string;
+  /** Contributions marked Approved on the balance sheet. */
+  approved: number;
+  /** Contributions still pending — excluded from approved capital. */
+  pending: number;
+  paidOut: number;
+  /** Funds this LP holds a position in, in sheet order. */
+  funds: string[];
+};
+
+export type LpRoster = {
+  ok: boolean;
+  lps: Lp[];
+  totalApproved: number;
+  totalPending: number;
+  totalPaidOut: number;
+};
+
+const EMPTY_ROSTER: LpRoster = {
+  ok: false,
+  lps: [],
+  totalApproved: 0,
+  totalPending: 0,
+  totalPaidOut: 0,
+};
+
+/** One row per investor per fund, collapsed to one entry per person. */
+export async function getLpRoster(): Promise<LpRoster> {
+  const rows = await csvByGid(GID_BALANCE_SHEET);
+  if (!rows) return EMPTY_ROSTER;
+
+  // The tab opens with a title row, so find the header row by its columns.
+  const headerIndex = rows.findIndex((row) =>
+    row.some((cell) => normalizeHeader(cell) === "investor"),
+  );
+  if (headerIndex === -1) return EMPTY_ROSTER;
+
+  const table = tableReader(rows.slice(headerIndex));
+  const byName = new Map<string, Lp>();
+
+  for (const row of table.rows) {
+    const name = table.value(row, "Investor");
+    if (!name) continue;
+
+    const contribution = parseNumber(table.value(row, "Contribution"));
+    const isPending = /pending/i.test(table.value(row, "Status"));
+    const fund = table.value(row, "Fund");
+
+    const lp =
+      byName.get(name) ??
+      { name, approved: 0, pending: 0, paidOut: 0, funds: [] };
+    if (isPending) lp.pending += contribution;
+    else lp.approved += contribution;
+    lp.paidOut += parseNumber(table.value(row, "Paid Out"));
+    if (fund && !lp.funds.includes(fund)) lp.funds.push(fund);
+    byName.set(name, lp);
+  }
+
+  const lps = [...byName.values()].sort(
+    (a, b) => b.approved - a.approved || a.name.localeCompare(b.name),
+  );
+  const total = (key: "approved" | "pending" | "paidOut") =>
+    lps.reduce((sum, lp) => sum + lp[key], 0);
+
+  return {
+    ok: lps.length > 0,
+    lps,
+    totalApproved: total("approved"),
+    totalPending: total("pending"),
+    totalPaidOut: total("paidOut"),
+  };
+}

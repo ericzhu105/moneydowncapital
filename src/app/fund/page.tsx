@@ -191,6 +191,7 @@ export default async function FundPage() {
                     controls
                     preload="metadata"
                     playsInline
+                    poster="/highlight-poster.jpg"
                     className="reveal reveal-3 w-full rounded-lg border border-neutral-200 bg-black"
                   >
                     <source
