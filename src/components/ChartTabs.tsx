@@ -96,7 +96,15 @@ export default function ChartTabs({
         <>
           <p className="mb-8 text-[15px] leading-relaxed text-neutral-700 max-w-2xl">
             Over the same window, Money Down Capital returned{" "}
-            <strong className="text-emerald-700">{signedPct(fundReturnPct)}</strong>{" "}
+            {/* Colour tracks the sign — a negative return in the gain colour
+                reads as an up year at a glance. */}
+            <strong
+              className={
+                fundReturnPct >= 0 ? "text-emerald-700" : "text-red-600"
+              }
+            >
+              {signedPct(fundReturnPct)}
+            </strong>{" "}
             while the S&amp;P 500 returned{" "}
             <strong>{signedPct(benchmark.returnPct)}</strong>
             {outperformance > 0 ? (
@@ -109,7 +117,14 @@ export default function ChartTabs({
                 .
               </>
             ) : (
-              "."
+              <>
+                {" "}
+                — trailing the index by{" "}
+                <strong className="text-red-600">
+                  {Math.abs(outperformance).toFixed(1)} points
+                </strong>
+                .
+              </>
             )}
           </p>
           <ComparisonChart fund={fundSeries} sp={benchmark.series} />

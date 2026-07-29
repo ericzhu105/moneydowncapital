@@ -53,6 +53,9 @@ export default function ComparisonChart({
 
   const fundEnd = fund[fund.length - 1]?.ret ?? 0;
   const spEnd = sp[sp.length - 1]?.ret ?? 0;
+  // The fund's colour follows its result, not its identity — drawing a losing
+  // line in the gain colour reads as an up year at a glance.
+  const fundColor = fundEnd >= 0 ? "#087a55" : "#b4232c";
 
   const svgRef = useRef<SVGSVGElement>(null);
   const [hoverT, setHoverT] = useState<number | null>(null);
@@ -103,11 +106,11 @@ export default function ComparisonChart({
             strokeLinejoin="round"
             strokeLinecap="round"
           />
-          {/* Money Down — bold green */}
+          {/* Money Down — green when up, red when down */}
           <polyline
             points={path(fund)}
             fill="none"
-            stroke="#087a55"
+            stroke={fundColor}
             strokeWidth="2.75"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -126,12 +129,12 @@ export default function ComparisonChart({
                 opacity="0.2"
               />
               <circle cx={X(hoverT)} cy={Y(hSp)} r="4" fill="#8a8a8a" stroke="#f8f7f4" strokeWidth="1.5" />
-              <circle cx={X(hoverT)} cy={Y(hFund)} r="4.5" fill="#087a55" stroke="#f8f7f4" strokeWidth="2" />
+              <circle cx={X(hoverT)} cy={Y(hFund)} r="4.5" fill={fundColor} stroke="#f8f7f4" strokeWidth="2" />
             </>
           )}
 
           {/* end labels */}
-          <text x={X(1) - 2} y={Y(fundEnd) - 10} textAnchor="end" fontSize="13" fill="#087a55" fontWeight="600">
+          <text x={X(1) - 2} y={Y(fundEnd) - 10} textAnchor="end" fontSize="13" fill={fundColor} fontWeight="600">
             Money Down {pct(fundEnd)}
           </text>
           <text x={X(1) - 2} y={Y(spEnd) + 16} textAnchor="end" fontSize="12" fill="#6b6b6b">
@@ -145,7 +148,10 @@ export default function ComparisonChart({
             style={{ left: `${(X(hoverT) / W) * 100}%`, top: `${(Y(Math.max(hFund, hSp)) / H) * 100}%` }}
           >
             <div className="tabular-nums">
-              <span className="text-emerald-400">Money Down</span> {pct(hFund)}
+              <span className={hFund >= 0 ? "text-emerald-400" : "text-red-400"}>
+                Money Down
+              </span>{" "}
+              {pct(hFund)}
             </div>
             <div className="tabular-nums text-neutral-300">S&amp;P 500 {pct(hSp)}</div>
           </div>
@@ -154,7 +160,11 @@ export default function ComparisonChart({
 
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
         <span className="inline-flex items-center gap-2">
-          <span className="inline-block w-3 h-3 rounded-sm bg-emerald-600" aria-hidden />
+          <span
+            className="inline-block w-3 h-3 rounded-sm"
+            style={{ background: fundColor }}
+            aria-hidden
+          />
           <span className="text-neutral-600">Money Down Capital</span>
         </span>
         <span className="inline-flex items-center gap-2">
