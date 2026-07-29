@@ -1,34 +1,66 @@
-// Server-only data layer for the fund dashboard.
-//
-// Security / privacy notes:
-//  - The Google Sheet is shared read-only ("anyone with the link"), so no
-//    credentials or service-account keys are involved. Nothing secret lives in
-//    this repo.
-//  - We never persist the data: each fetch is cached in Next's data cache for
-//    15 minutes. There is no database and no committed snapshot of the numbers.
-//  - This module is only ever imported by server components. It performs read-only
-//    GETs against Google's export endpoints — it can never write to the sheet.
+import "server-only";
 
 import { LIVE_DATA_REVALIDATE_SECONDS } from "@/lib/live-data";
 
 const SHEET_ID =
   process.env.FUND_SHEET_ID ?? "1rnh-KuYJvnVcRQYQ9sgKwHJ9M8zLK2C-QwxABRy7mn8";
 
-// Known tab gids in the current sheet.
-const GID_OVERVIEW = 0;
+// Public reporting reads only normalized, aggregate tabs. The private
+// Balance Sheet tab (gid 0) contains investor names and is never fetched here.
 const GID_METRICS = 1001;
+const GID_FUND_REGISTER = 2127894963;
+const GID_FUND_SESSIONS = 635670035;
+// Bump when the published aggregate schema changes so a deployment does not
+// reuse a still-valid cache entry that predates a newly added column or metric.
+const EXPORT_SCHEMA_VERSION = "peak-nav-v1";
 
-export type Investor = { name: string; amount: number; dividends: number };
+export type FundSummary = {
+  id: string;
+  name: string;
+  approvedCapital: number;
+  pendingCapital: number;
+  sessionCount: number;
+  deployedToDate: number;
+  activeDeployment: number;
+  dividendsPaid: number;
+  currentNav: number;
+  availableToDeploy: number;
+  realizedPnl: number;
+  deploymentStatus: string;
+  latestSession: string;
+  latestMemo: string;
+};
+
+export type FundSession = {
+  id: string;
+  fundId: string;
+  session: string;
+  label: string;
+  date: string;
+  sortKey: number;
+  opening: number;
+  closing: number;
+  peakNav: number | null;
+  pnl: number;
+  returnPct: number;
+  status: string;
+  memoLabel: string;
+};
 
 export type FundData = {
   ok: boolean;
-  fundSize: number;
-  capitalRaised: number;
+  approvedCapital: number;
+  pendingCapital: number;
+  deployedToDate: number;
+  activeDeployment: number;
+  availableToDeploy: number;
+  currentNav: number;
+  combinedSessionPeakNav: number;
+  realizedPnl: number;
   dividendsPaid: number;
-  /** Lifetime / overtime P&L from the balance-sheet ledger only. */
-  totalPnl: number;
-  totalLedger: number;
-  investors: Investor[];
+  sessionCount: number;
+  funds: FundSummary[];
+  sessions: FundSession[];
 };
 
 /** Minimal RFC-4180-ish CSV parser (handles quoted fields and embedded commas). */
@@ -73,14 +105,32 @@ function parseCsv(text: string): string[][] {
 }
 
 /** "$1,234.56" -> 1234.56 ; "($50.00)" / "-$50" -> -50 ; "" -> 0 */
-function parseMoney(raw: string | undefined): number {
+function parseNumber(raw: string | undefined): number {
   if (!raw) return 0;
   const s = raw.trim();
   if (!s) return 0;
-  const negative = /^\(.*\)$/.test(s) || s.includes("-");
-  const n = parseFloat(s.replace(/[^0-9.]/g, ""));
+  const negative = /^\(.*\)$/.test(s) || /[−-]/.test(s);
+  const n = Number.parseFloat(s.replace(/[^0-9.]/g, ""));
   if (Number.isNaN(n)) return 0;
   return negative ? -n : n;
+}
+
+function normalizeHeader(value: string | undefined): string {
+  return (value ?? "").trim().toLowerCase();
+}
+
+function tableReader(rows: string[][]) {
+  const headers = new Map<string, number>();
+  for (const [index, header] of (rows[0] ?? []).entries()) {
+    headers.set(normalizeHeader(header), index);
+  }
+  return {
+    rows: rows.slice(1),
+    value(row: string[], header: string): string {
+      const index = headers.get(normalizeHeader(header));
+      return index === undefined ? "" : (row[index] ?? "").trim();
+    },
+  };
 }
 
 async function fetchCsv(url: string): Promise<string[][] | null> {
@@ -93,7 +143,6 @@ async function fetchCsv(url: string): Promise<string[][] | null> {
     });
     if (!res.ok) return null;
     const text = await res.text();
-    // gviz returns a JSON error envelope (not CSV) when a tab name doesn't exist.
     if (text.startsWith("/*O_o*/") || text.includes("google.visualization.Query")) {
       return null;
     }
@@ -105,87 +154,145 @@ async function fetchCsv(url: string): Promise<string[][] | null> {
 
 function csvByGid(gid: number): Promise<string[][] | null> {
   return fetchCsv(
-    `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`,
+    `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}&schema=${EXPORT_SCHEMA_VERSION}`,
   );
 }
 
-/** Metrics tab is a clean "Metric,Value" key/value list. */
 function parseMetrics(rows: string[][]): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const r of rows) {
-    const key = (r[0] ?? "").trim().toLowerCase();
+  for (const row of rows) {
+    const key = normalizeHeader(row[0]);
     if (!key || key === "metric") continue;
-    out[key] = parseMoney(r[1]);
+    out[key] = parseNumber(row[1]);
   }
   return out;
 }
 
-/** Overview tab: investor rows have a name in col B and a $ amount in col C. */
-function parseInvestors(rows: string[][]): Investor[] {
-  const investors: Investor[] = [];
-  for (const r of rows) {
-    const name = (r[1] ?? "").trim();
-    const amountCell = (r[2] ?? "").trim();
-    const status = (r[6] ?? "").trim().toLowerCase();
-    if (!name || name.toLowerCase() === "investors") continue;
-    if (!amountCell.includes("$")) continue; // skip group labels like "BJ"
-    if (status && status !== "approved") continue;
-    investors.push({
-      name,
-      amount: parseMoney(amountCell),
-      dividends: parseMoney(r[4]),
-    });
-  }
-  return investors;
+function parseFunds(rows: string[][]): FundSummary[] {
+  const table = tableReader(rows);
+  return table.rows
+    .filter((row) => table.value(row, "Fund ID"))
+    .map((row) => ({
+      id: table.value(row, "Fund ID"),
+      name: table.value(row, "Fund Name"),
+      approvedCapital: parseNumber(table.value(row, "Approved Capital")),
+      pendingCapital: parseNumber(table.value(row, "Pending Capital")),
+      sessionCount: parseNumber(table.value(row, "Session Count")),
+      deployedToDate: parseNumber(table.value(row, "Deployed to Date")),
+      activeDeployment: parseNumber(table.value(row, "Active Deployment")),
+      dividendsPaid: parseNumber(table.value(row, "Dividends Paid")),
+      currentNav: parseNumber(table.value(row, "Current NAV")),
+      availableToDeploy: parseNumber(table.value(row, "Available to Deploy")),
+      realizedPnl: parseNumber(table.value(row, "Realized P&L")),
+      deploymentStatus: table.value(row, "Deployment Status"),
+      latestSession: table.value(row, "Latest Session"),
+      latestMemo: table.value(row, "Latest Memo"),
+    }));
 }
 
-function findFundSizeInOverview(rows: string[][]): number | null {
-  for (const r of rows) {
-    for (let c = 0; c < r.length; c++) {
-      if ((r[c] ?? "").trim().toLowerCase().startsWith("current fund size")) {
-        // value is typically the next non-empty cell on the same row
-        for (let k = c + 1; k < r.length; k++) {
-          if ((r[k] ?? "").includes("$")) return parseMoney(r[k]);
-        }
-      }
+function parseDate(raw: string): { label: string; sortKey: number } {
+  const match = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return { label: raw, sortKey: 0 };
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return {
+    label: new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(date),
+    sortKey: year * 10000 + month * 100 + day,
+  };
+}
+
+function parseSessions(rows: string[][]): FundSession[] {
+  const table = tableReader(rows);
+  // The Fund Sessions tab has been published under two header spellings. Accept
+  // either, so a rename in the sheet doesn't silently empty the session
+  // timeline — an unmatched header reads as "no sessions", not as an error.
+  const first = (row: string[], headers: string[]): string => {
+    for (const header of headers) {
+      const value = table.value(row, header);
+      if (value) return value;
     }
-  }
-  return null;
+    return "";
+  };
+  return table.rows
+    .filter(
+      (row) =>
+        first(row, ["Fund ID", "Fund"]) && first(row, ["Session", "Session ID"]),
+    )
+    .map((row) => {
+      const fundId = first(row, ["Fund ID", "Fund"]);
+      const session = first(row, ["Session", "Session ID"]);
+      const date = parseDate(first(row, ["Date", "Session Date"]));
+      return {
+        id: `${fundId}-${session}`.replace(/\s+/g, "-").toLowerCase(),
+        fundId,
+        session,
+        label:
+          first(row, ["Session Label", "Internal Label"]) ||
+          `${fundId} ${session}`,
+        date: date.label,
+        sortKey: date.sortKey,
+        opening: parseNumber(first(row, ["Starting Bankroll", "Starting Balance"])),
+        closing: parseNumber(first(row, ["Ending Bankroll", "Ending Balance"])),
+        peakNav: first(row, ["Peak NAV", "Peak Balance"])
+          ? parseNumber(first(row, ["Peak NAV", "Peak Balance"]))
+          : null,
+        pnl: parseNumber(first(row, ["P&L", "Profit / Loss"])),
+        returnPct: parseNumber(first(row, ["Return"])),
+        status: first(row, ["Session Status", "Status"]),
+        memoLabel: first(row, ["Memo / Report", "Memo"]),
+      };
+    })
+    .sort((a, b) => a.sortKey - b.sortKey);
+}
+
+function sum(funds: FundSummary[], key: keyof FundSummary): number {
+  return funds.reduce((total, fund) => {
+    const value = fund[key];
+    return total + (typeof value === "number" ? value : 0);
+  }, 0);
 }
 
 export async function getFundData(): Promise<FundData> {
-  const [metricsRows, overviewRows] = await Promise.all([
+  const [metricsRows, fundRows, sessionRows] = await Promise.all([
     csvByGid(GID_METRICS),
-    csvByGid(GID_OVERVIEW),
+    csvByGid(GID_FUND_REGISTER),
+    csvByGid(GID_FUND_SESSIONS),
   ]);
 
   const metrics = metricsRows ? parseMetrics(metricsRows) : {};
-  const investors = overviewRows ? parseInvestors(overviewRows) : [];
-
-  const fundSize =
-    metrics["current fund size"] ??
-    (overviewRows ? findFundSizeInOverview(overviewRows) ?? 0 : 0);
-  const capitalRaised =
-    metrics["total capital raised"] ??
-    investors.reduce((s, i) => s + i.amount, 0);
-  const dividendsPaid =
-    metrics["total dividends paid"] ??
-    investors.reduce((s, i) => s + i.dividends, 0);
-  // Lifetime P&L is deliberately independent from any single investing-session
-  // report. Prefer the ledger's explicit aggregation; use the standard economic
-  // bridge only if that metric is unavailable.
-  const totalPnl =
-    metrics["total p&l"] ?? fundSize + dividendsPaid - capitalRaised;
-  const totalLedger = metrics["total ledger"] ?? capitalRaised + totalPnl;
+  const funds = fundRows ? parseFunds(fundRows) : [];
+  const sessions = sessionRows ? parseSessions(sessionRows) : [];
 
   return {
-    ok: Boolean(metricsRows || overviewRows),
-    fundSize,
-    capitalRaised,
-    dividendsPaid,
-    totalPnl,
-    totalLedger,
-    investors,
+    ok: Boolean(metricsRows || fundRows || sessionRows),
+    approvedCapital:
+      metrics["approved investor capital"] ?? sum(funds, "approvedCapital"),
+    pendingCapital:
+      metrics["pending contributions"] ?? sum(funds, "pendingCapital"),
+    deployedToDate:
+      metrics["total session allocations"] ?? sum(funds, "deployedToDate"),
+    activeDeployment:
+      metrics["active deployment"] ?? sum(funds, "activeDeployment"),
+    availableToDeploy:
+      metrics["available to deploy"] ?? sum(funds, "availableToDeploy"),
+    currentNav: metrics["current nav"] ?? sum(funds, "currentNav"),
+    combinedSessionPeakNav:
+      metrics["combined session peak nav"] ??
+      sessions.reduce((total, session) => total + (session.peakNav ?? 0), 0),
+    realizedPnl:
+      metrics["realized session p&l"] ?? sum(funds, "realizedPnl"),
+    dividendsPaid:
+      metrics["total dividends paid"] ?? sum(funds, "dividendsPaid"),
+    sessionCount: metrics["session count"] ?? sessions.length,
+    funds,
+    sessions,
   };
 }
 

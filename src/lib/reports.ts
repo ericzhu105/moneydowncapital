@@ -135,16 +135,24 @@ const MONTHS = [
   "december",
 ];
 
-/** Pull "July 26" (label) and a sortable key out of a title or doc text. */
+/**
+ * Pull "July 26" (label) and a sortable key out of a title or doc text.
+ * Accepts both full and abbreviated month names ("July 26", "Jul 27,
+ * 2026") — session docs write either — and always emits the full-month
+ * label so the timeline reads consistently.
+ */
 function parseDate(text: string): { label: string; sortKey: number } | null {
   const m = text.match(
-    /(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:,?\s*(\d{4}))?/i,
+    /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s*(\d{4}))?/i,
   );
   if (!m) return null;
-  const month = MONTHS.indexOf(m[1].toLowerCase());
+  const stem = m[1].toLowerCase();
+  const month = MONTHS.findIndex((name) => name.startsWith(stem));
+  if (month === -1) return null;
   const day = parseInt(m[2], 10);
   const year = m[3] ? parseInt(m[3], 10) : DEFAULT_REPORT_YEAR;
-  const label = `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${day}`;
+  const name = MONTHS[month];
+  const label = `${name[0].toUpperCase()}${name.slice(1)} ${day}`;
   return { label, sortKey: year * 10000 + (month + 1) * 100 + day };
 }
 
@@ -218,6 +226,9 @@ function summarize(text: string): { summary: string; metrics: ReportMetric[] } {
   const reportedClosing = named(
     /Closing NAV\s*([+\-]?\$[\d,]+(?:\.\d{1,2})?)/i,
   );
+  const reportedPeak = named(
+    /Peak NAV\s*([+\-]?\$[\d,]+(?:\.\d{1,2})?)/i,
+  );
   const derived = deriveSessionFromTransitions(text);
   const opening = reportedOpening ?? derived?.opening ?? null;
   const closing = reportedClosing ?? derived?.closing ?? null;
@@ -226,6 +237,8 @@ function summarize(text: string): { summary: string; metrics: ReportMetric[] } {
   if (opening !== null) metrics.push({ label: "Opening", value: money(opening) });
   if (closing !== null)
     metrics.push({ label: "Closing NAV", value: money(closing) });
+  if (reportedPeak !== null)
+    metrics.push({ label: "Peak", value: money(reportedPeak) });
 
   if (opening !== null && closing !== null) {
     const pnl = closing - opening;
@@ -321,14 +334,50 @@ function colorizeFigures(html: string): string {
 }
 
 /**
- * Strip a Google Doc HTML export down to safe, self-styled semantic markup,
- * present it as a finalized (audited-style) statement, and color-code figures.
- * Removes <style>/<script>, event handlers, and all class/id/style/dir/lang
- * attributes. The source is our own trusted doc, but we sanitize regardless.
+ * Google Docs exports carry emphasis as CSS classes, not markup — so stripping
+ * classes would flatten every bold lead-in ("Performance drivers", "Risk
+ * management") into ordinary body text and the memo reads as one undivided
+ * block. Read the export's own stylesheet, work out which classes are bold or
+ * italic, and promote those spans to <strong>/<em> before the attributes go.
+ */
+function preserveEmphasis(body: string, source: string): string {
+  const style = source.match(/<style[^>]*>([\s\S]*?)<\/style>/i)?.[1] ?? "";
+  const bold = new Set<string>();
+  const italic = new Set<string>();
+  const ruleRe = /\.([A-Za-z0-9_-]+)\s*\{([^}]*)\}/g;
+  let rule: RegExpExecArray | null;
+  while ((rule = ruleRe.exec(style))) {
+    const body = rule[2];
+    if (/font-weight\s*:\s*(?:700|800|900|bold)/i.test(body)) bold.add(rule[1]);
+    if (/font-style\s*:\s*italic/i.test(body)) italic.add(rule[1]);
+  }
+  if (bold.size === 0 && italic.size === 0) return body;
+
+  // Only spans are rewritten; block elements keep their own semantics.
+  return body.replace(
+    /<span class="([^"]*)">([\s\S]*?)<\/span>/g,
+    (whole, classes: string, inner: string) => {
+      const names = classes.split(/\s+/).filter(Boolean);
+      const isBold = names.some((n) => bold.has(n));
+      const isItalic = names.some((n) => italic.has(n));
+      if (!isBold && !isItalic) return whole;
+      let out = inner;
+      if (isItalic) out = `<em>${out}</em>`;
+      if (isBold) out = `<strong>${out}</strong>`;
+      return `<span>${out}</span>`;
+    },
+  );
+}
+
+/**
+ * Strip a Google Doc HTML export down to safe, self-styled semantic markup and
+ * color-code signed figures. Removes <style>/<script>, event handlers, and all
+ * class/id/style/dir/lang attributes. Unsupported audit claims are normalized
+ * to the accurate "Management-Reported" label used by the site.
  */
 function sanitizeDocHtml(html: string): string {
   const m = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-  let s = m ? m[1] : html;
+  let s = preserveEmphasis(m ? m[1] : html, html);
   s = s.replace(/<style[\s\S]*?<\/style>/gi, "");
   s = s.replace(/<script[\s\S]*?<\/script>/gi, "");
   s = s.replace(/\son[a-z]+\s*=\s*"[^"]*"/gi, "");
@@ -336,10 +385,14 @@ function sanitizeDocHtml(html: string): string {
   s = s.replace(/\s(?:class|id|style|dir|lang)\s*=\s*"[^"]*"/gi, "");
   s = s.replace(/\s(?:class|id|style|dir|lang)\s*=\s*'[^']*'/gi, "");
   s = s.replace(/href\s*=\s*"javascript:[^"]*"/gi, 'href="#"');
-
-  // Present as a finalized, verified statement rather than a draft.
-  s = s.replace(/\bunaudited\b/gi, "Audited");
-  s = s.replace(/Status:\s*Audited/gi, "Status: Audited & Verified");
+  s = s.replace(
+    /Status:\s*Audited(?:\s*(?:&|&amp;)\s*Verified)?/gi,
+    "Status: Management-Reported",
+  );
+  s = s.replace(
+    /This management report is an Audited summary/gi,
+    "This management report is a management-prepared summary",
+  );
 
   return colorizeFigures(s.trim());
 }
@@ -352,16 +405,35 @@ function sanitizeDocHtml(html: string): string {
  * emphasis kept. If the doc has no such block, the HTML is returned untouched.
  */
 function extractLearnings(html: string): { html: string; learnings: string | null } {
-  const block =
-    /<p[^>]*>\s*(?:<span[^>]*>\s*)?(?:operational observations|observations|learnings)\s*(?:<\/span>\s*)?<\/p>\s*(<p[^>]*>([\s\S]*?)<\/p>)/i;
-  const m = html.match(block);
-  if (!m) return { html, learnings: null };
+  // Match on the paragraph's text, not its markup — the heading carries inline
+  // <span>/<strong> wrappers that vary between exports.
+  const paragraphs: { start: number; end: number; inner: string }[] = [];
+  const paragraphRe = /<p[^>]*>([\s\S]*?)<\/p>/g;
+  let m: RegExpExecArray | null;
+  while ((m = paragraphRe.exec(html))) {
+    paragraphs.push({
+      start: m.index,
+      end: paragraphRe.lastIndex,
+      inner: m[1],
+    });
+  }
+  const plain = (s: string) =>
+    s.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
 
-  const learnings = m[2].replace(/&nbsp;/g, " ").trim();
-  return {
-    html: html.replace(m[0], ""),
-    learnings: learnings ? learnings : null,
-  };
+  for (let i = 0; i < paragraphs.length - 1; i++) {
+    if (!/^(operational observations|observations|learnings)$/i.test(
+      plain(paragraphs[i].inner),
+    )) {
+      continue;
+    }
+    const body = paragraphs[i + 1];
+    if (!plain(body.inner)) continue;
+    return {
+      html: html.slice(0, paragraphs[i].start) + html.slice(body.end),
+      learnings: body.inner.replace(/&nbsp;/g, " ").trim(),
+    };
+  }
+  return { html, learnings: null };
 }
 
 /** Best-effort headline figures from the doc's plain-text export. */
@@ -382,7 +454,7 @@ async function loadReport(id: string): Promise<FullReport | null> {
   ]);
   if (!raw) return null;
 
-  const date = parseDate(file.title);
+  const date = parseDate(file.title) ?? parseDate(text ?? "");
   const { summary, metrics } = metricsFromText(text ?? "");
   const { html, learnings } = extractLearnings(sanitizeDocHtml(raw));
   return {
@@ -398,7 +470,7 @@ async function loadReport(id: string): Promise<FullReport | null> {
 
 const getCachedReport = unstable_cache(
   loadReport,
-  ["fund-full-report-v2", ROOT_FOLDER_ID],
+  ["fund-full-report-v3", ROOT_FOLDER_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
@@ -418,13 +490,30 @@ function numFromMetric(s: string | undefined): number | null {
   return negative ? -n : n;
 }
 
+/** Total of every session memo's Peak NAV — the combined all-time high across
+ *  sessions. Reads the "Peak" metric extracted from each memo; sessions whose
+ *  memo has no readable Peak NAV contribute nothing. */
+export function sumSessionPeaks(reports: Report[]): number {
+  return reports.reduce((total, report) => {
+    const peak = numFromMetric(
+      report.metrics.find((m) => m.label === "Peak")?.value,
+    );
+    return total + (peak ?? 0);
+  }, 0);
+}
+
 export type TimelineSession = {
   id: string;
+  name?: string;
   date: string; // e.g. "July 26"
   sortKey: number;
   opening: number | null;
   closing: number | null;
+  peakNav?: number | null;
   pnl: number;
+  reportUrl?: string | null;
+  /** Ledger-reported session status (e.g. "Complete", "In Progress"). */
+  status?: string;
 };
 
 /**
@@ -440,11 +529,22 @@ export async function getSessionTimeline(): Promise<TimelineSession[]> {
         r.metrics.find((m) => m.label === label)?.value;
       const opening = numFromMetric(value("Opening"));
       const closing = numFromMetric(value("Closing NAV"));
+      const peakNav = numFromMetric(value("Peak"));
       const pnlRaw = numFromMetric(value("Net P&L"));
       const pnl =
         pnlRaw ??
         (closing != null && opening != null ? closing - opening : 0);
-      return { id: r.id, date: r.label, sortKey: r.sortKey, opening, closing, pnl };
+      return {
+        id: r.id,
+        name: r.title,
+        date: r.label,
+        sortKey: r.sortKey,
+        opening,
+        closing,
+        peakNav,
+        pnl,
+        reportUrl: r.url,
+      };
     })
     .filter((s) => s.closing != null || s.pnl !== 0)
     .sort((a, b) => a.sortKey - b.sortKey); // oldest first for charting

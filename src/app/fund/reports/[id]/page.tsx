@@ -4,14 +4,13 @@ import { notFound } from "next/navigation";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
 import { getReport } from "@/lib/reports";
+import { formatSessionName } from "@/lib/session-label";
 
 // Must stay aligned with the shared Drive data cache.
 export const revalidate = 900;
 
-// The recording that accompanies the July session report.
-const SESSION_VIDEO: Record<string, string> = {
-  "July 26": "/session-july-28-2026.mp4",
-};
+// Investing highlight reel shown on the session report.
+const HIGHLIGHT_VIDEO = "/investing-highlight.mp4";
 
 export async function generateMetadata({
   params,
@@ -22,7 +21,7 @@ export async function generateMetadata({
   const report = await getReport(id);
   return {
     title: report
-      ? `${report.label} — Investor Report`
+      ? `${formatSessionName(report.title)} — Investor Report`
       : "Investor Report — Money Down Capital",
   };
 }
@@ -42,7 +41,8 @@ export default async function ReportPage({
   const closing = metric("Closing NAV");
   const netPnl = metric("Net P&L");
   const ret = metric("Return");
-  const video = SESSION_VIDEO[report.label];
+  const video = HIGHLIGHT_VIDEO;
+  const isLoss = Boolean(netPnl && /(?:−|-|\()/.test(netPnl));
 
   return (
     <>
@@ -60,35 +60,56 @@ export default async function ReportPage({
         {/* Statement header */}
         <header className="reveal reveal-2 mt-5">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="report-badge">✓ Audited &amp; Verified</span>
+            <span className="report-badge">Management-Reported</span>
             <span className="text-xs uppercase tracking-[0.18em] text-neutral-400">
               Investor Report · {report.label}, 2026
             </span>
           </div>
           <h1 className="mt-4 text-3xl sm:text-4xl tracking-tight">
-            {report.label} Performance Statement
+            {formatSessionName(report.title)}
           </h1>
           <p className="mt-2 text-neutral-500">
-            Capital deployment &amp; realized P&amp;L — Money Down Capital
+            {`${report.label} performance statement · Capital deployment & realized P&L`}
           </p>
         </header>
 
         {/* Headline KPIs — money made front and center */}
         {(opening || closing || netPnl || ret) && (
           <section className="reveal reveal-3 mt-8 grid grid-cols-2 lg:grid-cols-4 gap-px bg-neutral-200 border border-neutral-200 rounded-lg overflow-hidden">
-            <Kpi label="Capital Invested" value={opening ?? "—"} tone="capital" />
-            <Kpi label="Net Profit" value={netPnl ?? "—"} tone="profit" big />
-            <Kpi label="Closing Value" value={closing ?? "—"} tone="value" />
-            <Kpi label="Session Return" value={ret ?? "—"} tone="profit" />
+            <Kpi label="Starting Bankroll" value={opening ?? "—"} tone="capital" />
+            <Kpi
+              label="Net P&L"
+              value={netPnl ?? "—"}
+              tone={isLoss ? "loss" : "profit"}
+              big
+            />
+            <Kpi label="Ending Bankroll" value={closing ?? "—"} tone="value" />
+            <Kpi
+              label="Session Return"
+              value={ret ?? "—"}
+              tone={isLoss ? "loss" : "profit"}
+            />
           </section>
         )}
 
-        {/* Profit callout */}
+        {/* Session result callout */}
         {netPnl && (
-          <div className="reveal reveal-3 mt-4 flex items-center gap-3 rounded-lg bg-emerald-50 border border-emerald-200 px-5 py-4">
-            <span className="text-emerald-700 text-lg">▲</span>
-            <p className="text-emerald-900">
-              <strong className="tabular-nums">{netPnl}</strong> generated this
+          <div
+            className={`reveal reveal-3 mt-4 flex items-center gap-3 rounded-lg border px-5 py-4 ${
+              isLoss
+                ? "border-red-200 bg-red-50"
+                : "border-emerald-200 bg-emerald-50"
+            }`}
+          >
+            <span
+              className={`text-lg ${
+                isLoss ? "text-red-700" : "text-emerald-700"
+              }`}
+            >
+              {isLoss ? "▼" : "▲"}
+            </span>
+            <p className={isLoss ? "text-red-900" : "text-emerald-900"}>
+              <strong className="tabular-nums">{netPnl}</strong> recorded this
               session{ret ? ` — a ${ret} return on capital` : ""}.
             </p>
           </div>
@@ -119,9 +140,9 @@ export default async function ReportPage({
         {video && (
           <section className="reveal mt-14 mb-12">
             <div className="mb-4">
-              <h2 className="text-xl">Session Recording</h2>
+              <h2 className="text-xl">Investing Highlights</h2>
               <p className="text-sm text-neutral-500">
-                The full investing session, as it happened.
+                Highlights from the session.
               </p>
             </div>
             <video
@@ -149,12 +170,14 @@ function Kpi({
 }: {
   label: string;
   value: string;
-  tone: "capital" | "profit" | "value";
+  tone: "capital" | "profit" | "loss" | "value";
   big?: boolean;
 }) {
   const valueColor =
     tone === "profit"
       ? "text-emerald-700"
+      : tone === "loss"
+        ? "text-red-600"
       : tone === "value"
         ? "text-neutral-900"
         : "text-neutral-700";

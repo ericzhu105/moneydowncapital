@@ -3,14 +3,19 @@ import Link from "next/link";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
 import ChartTabs from "@/components/ChartTabs";
-import { getFundData, formatUsd } from "@/lib/fund";
+import DataRefreshButton from "@/components/DataRefreshButton";
+import {
+  getFundData,
+  formatUsd,
+  type FundSummary,
+} from "@/lib/fund";
 import {
   getReports,
-  getSessionTimeline,
   type Report,
   type TimelineSession,
 } from "@/lib/reports";
 import { getSp500Benchmark } from "@/lib/benchmark";
+import { formatSessionName } from "@/lib/session-label";
 import { LIVE_DATA_REFRESH_LABEL } from "@/lib/live-data";
 
 // Must be a statically analyzable literal in Next 16.
@@ -23,87 +28,189 @@ export const metadata: Metadata = {
 };
 
 export default async function FundPage() {
-  const [data, reports, timeline, benchmark] = await Promise.all([
+  const [data, reports, benchmark] = await Promise.all([
     getFundData(),
     getReports(),
-    getSessionTimeline(),
     getSp500Benchmark(),
   ]);
-  const capitalNotDistributed = Math.max(
-    0,
-    data.capitalRaised - data.dividendsPaid,
+  const reportsByTitle = new Map(
+    reports.map((report) => [report.title.trim().toLowerCase(), report]),
   );
+  const timeline: TimelineSession[] = data.sessions.map((session) => {
+    const report =
+      reportsByTitle.get(session.memoLabel.trim().toLowerCase()) ??
+      reportsByTitle.get(session.label.trim().toLowerCase());
+    return {
+      id: report?.id ?? session.id,
+      // `date` is the time axis; the session's own name rides along in `name`.
+      name: formatSessionName(session.label),
+      date: session.date,
+      sortKey: session.sortKey,
+      opening: session.opening,
+      closing: session.closing,
+      peakNav: session.peakNav,
+      pnl: session.pnl,
+      reportUrl: report?.url ?? null,
+      status: session.status,
+    };
+  });
   const latestSession = timeline.at(-1) ?? null;
+  // Server-render time doubles as the freshness stamp: this page is served
+  // from the shared 15-minute ISR cache, so it reflects the last time the
+  // cache was populated, not the visitor's clock.
+  const asOf = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(new Date());
 
-  // Lifetime return comes only from the balance-sheet P&L. Session bankrolls
-  // are separate and must not be substituted for current fund size.
+  // Overtime return comes from the aggregate fund register. Individual session
+  // bankrolls remain separate records and are not substituted for current NAV.
   const fundReturnPct =
-    data.capitalRaised > 0
-      ? (data.totalPnl / data.capitalRaised) * 100
+    data.approvedCapital > 0
+      ? (data.realizedPnl / data.approvedCapital) * 100
       : 0;
   const fundSeries = [
     { t: 0, ret: 0 },
     { t: 1, ret: fundReturnPct },
   ];
+  // All-time loss = how far current NAV sits below the capital put in.
+  const allTimeLoss = data.approvedCapital - data.currentNav;
+  // This is the sum of session-specific peaks recorded in the spreadsheet.
+  // The sessions occurred at different times, so it is not a simultaneous
+  // portfolio NAV or a lifetime high-water mark.
+  const peakSum = data.combinedSessionPeakNav;
 
   return (
     <>
       <Masthead />
       <main className="max-w-3xl mx-auto px-6">
-        <h2 className="reveal text-2xl text-center mt-16 mb-3">The Fund</h2>
-        <p className="reveal reveal-2 text-center text-neutral-500 italic mb-14 max-w-xl mx-auto">
-          Synced from the live ledger {LIVE_DATA_REFRESH_LABEL}. Reloading the
-          page does not create a duplicate pull.
-        </p>
+        <h2 className="reveal text-2xl sm:text-3xl text-center mt-16 mb-6">
+          The Fund
+        </h2>
+        <div className="reveal reveal-2 mb-16 flex flex-col items-center gap-2.5 text-center">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-neutral-400">
+            <span
+              className={`inline-flex items-center gap-1.5 ${
+                data.ok ? "text-neutral-500" : "text-amber-700"
+              }`}
+            >
+              <span
+                aria-hidden
+                className={`inline-block h-1.5 w-1.5 rounded-full ${
+                  data.ok ? "bg-emerald-600" : "bg-amber-500"
+                }`}
+              />
+              {data.ok ? `Updated ${asOf}` : "Showing last-known data"}
+            </span>
+            <span className="text-neutral-300">·</span>
+            <span>Refreshes {LIVE_DATA_REFRESH_LABEL}</span>
+          </div>
+          <DataRefreshButton />
+        </div>
 
         {!data.ok ? (
           <p className="text-center text-neutral-500 italic py-16">
             The fund ledger is momentarily unreachable. Please check back shortly.
           </p>
         ) : (
-          <div className="space-y-20">
-            {/* Hero number */}
+          <div className="space-y-14">
+            {/* Hero number — realized overtime performance */}
             <section className="reveal reveal-2 text-center">
-              <div className="text-xs uppercase tracking-[0.2em] text-neutral-400">
-                Current Fund Size
+              <div className="flex items-center justify-center gap-2.5 text-xs uppercase tracking-[0.2em] text-neutral-400">
+                <span>Realized Fund P&amp;L</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${
+                    data.realizedPnl >= 0
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "bg-red-100 text-red-700"
+                  }`}
+                >
+                  {data.realizedPnl >= 0 ? "Gain" : "Loss"}
+                </span>
               </div>
-              <div className="mt-3 text-5xl sm:text-6xl tracking-tight tabular-nums">
-                {formatUsd(data.fundSize)}
+              <div
+                className={`mt-3 text-5xl sm:text-6xl tracking-tight tabular-nums ${
+                  data.realizedPnl >= 0 ? "text-emerald-700" : "text-red-600"
+                }`}
+              >
+                <span className="align-middle text-3xl sm:text-4xl mr-2">
+                  {data.realizedPnl >= 0 ? "▲" : "▼"}
+                </span>
+                {formatUsd(Math.abs(data.realizedPnl))}
               </div>
               <div className="mt-3 text-sm text-neutral-500">
-                {data.totalPnl >= 0 ? "▲" : "▼"} {formatUsd(Math.abs(data.totalPnl))}{" "}
-                lifetime ledger {data.totalPnl >= 0 ? "profit" : "loss"} on{" "}
-                {formatUsd(data.capitalRaised)} raised
+                {formatUsd(data.currentNav)} current NAV ·{" "}
+                {formatUsd(data.approvedCapital)} approved capital
               </div>
             </section>
 
-            {/* Metric tiles */}
-            <section className="reveal reveal-3 grid grid-cols-2 sm:grid-cols-4 gap-px bg-neutral-200 border border-neutral-200">
-              <Tile label="Capital Raised" value={formatUsd(data.capitalRaised)} />
-              <Tile
-                label="Lifetime P&L"
-                value={`${data.totalPnl >= 0 ? "+" : "−"}${formatUsd(
-                  Math.abs(data.totalPnl),
-                )}`}
-              />
-              <Tile label="Dividends Paid" value={formatUsd(data.dividendsPaid)} />
-              <Tile label="Investors" value={String(data.investors.length)} />
+            {/* Executive performance summary */}
+            <section className="reveal reveal-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-neutral-200 border border-neutral-200">
+                {peakSum > 0 ? (
+                  <Tile
+                    label="Combined Session Peaks"
+                    value={formatUsd(peakSum)}
+                  />
+                ) : (
+                  <Tile
+                    label={allTimeLoss > 0 ? "All-Time Loss" : "All-Time Gain"}
+                    value={formatUsd(Math.abs(allTimeLoss))}
+                    tone={allTimeLoss > 0 ? "loss" : "gain"}
+                  />
+                )}
+                <Tile
+                  label="Capital Available to Deploy"
+                  value={formatUsd(data.availableToDeploy)}
+                  tone="gain"
+                />
+                <Tile
+                  label="Dividends Paid"
+                  value={formatUsd(data.dividendsPaid)}
+                />
+              </div>
+              {peakSum > 0 && (
+                <p className="mt-3 text-center text-xs text-neutral-500">
+                  Sum of each session&rsquo;s documented Peak NAV. Session peaks
+                  occurred at different times and are not simultaneous portfolio
+                  NAV.
+                </p>
+              )}
             </section>
 
-            {/* Session accounting stays separate from the lifetime ledger. */}
-            {latestSession && <SessionSnapshot session={latestSession} />}
+            <FundOverview funds={data.funds} reportsByTitle={reportsByTitle} />
 
-            {/* Lifetime ledger bridge */}
+            {/* Session accounting stays separate from the lifetime ledger. */}
+            {latestSession && (
+              <div className="space-y-5">
+                <SessionSnapshot session={latestSession} />
+                <video
+                  controls
+                  preload="metadata"
+                  playsInline
+                  className="reveal reveal-3 w-full rounded-lg border border-neutral-200 bg-black"
+                >
+                  <source src="/investing-highlight.mp4" type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+            )}
+
+            {/* Overtime fund reconciliation */}
             <section className="reveal reveal-3">
               <SectionHead
-                title="Lifetime P&L Reconciliation"
-                note="Balance-sheet aggregation, independent of any one session"
+                title="Fund NAV Reconciliation"
+                note="Approved capital + realized P&L − paid dividends = current NAV"
               />
-              <LedgerBridge
-                capital={data.capitalRaised}
-                pnl={data.totalPnl}
-                totalLedger={data.totalLedger}
-                currentFundSize={data.fundSize}
+              <NavReconciliation
+                approvedCapital={data.approvedCapital}
+                realizedPnl={data.realizedPnl}
+                dividendsPaid={data.dividendsPaid}
+                currentNav={data.currentNav}
+                pendingCapital={data.pendingCapital}
               />
             </section>
 
@@ -125,89 +232,87 @@ export default async function FundPage() {
               </section>
             )}
 
-            {/* Investors */}
-            <section className="reveal reveal-3">
-              <SectionHead
-                title="Investors"
-                note="Contributions and dividends paid to date"
-              />
-              <div className="space-y-3">
-                {data.investors.map((inv, index) => {
-                  const max = Math.max(...data.investors.map((i) => i.amount), 1);
-                  return (
-                    <div key={`${inv.name}-${index}`} className="flex items-center gap-3">
-                      <div className="w-16 sm:w-28 shrink-0 text-sm truncate">
-                        {inv.name}
-                      </div>
-                      <div className="flex-1 min-w-0 h-2.5 bg-neutral-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-neutral-800 rounded-full"
-                          style={{ width: `${(inv.amount / max) * 100}%` }}
-                        />
-                      </div>
-                      <div className="w-24 sm:w-40 shrink-0 text-right text-sm tabular-nums text-neutral-600">
-                        {formatUsd(inv.amount)}
-                        <span className="block sm:inline text-neutral-400">
-                          <span className="hidden sm:inline"> · </span>
-                          {formatUsd(inv.dividends)}
-                          <span className="hidden sm:inline"> div</span>
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="mt-5 text-sm text-neutral-500">
-                {formatUsd(data.dividendsPaid)} paid out ·{" "}
-                {formatUsd(capitalNotDistributed)} of contributed capital has not
-                been distributed as dividends.
-              </p>
-            </section>
-
             {/* How the fund works */}
             <section className="reveal reveal-3">
               <SectionHead
                 title="How the Fund Works"
                 note="The premise, in four moves"
               />
-              <ol className="space-y-4 text-[15px] leading-relaxed text-neutral-700 max-w-2xl list-none">
+              {/* The four moves read as a ledger: fixed number column, ruled
+                  rows, one claim per line. */}
+              <ol className="list-none rounded-lg border border-neutral-200 overflow-hidden">
                 {[
-                  ["Partners pool capital", "Every dollar committed joins a single, shared book."],
-                  ["It's deployed in small stakes", "Capital is allotted per partner and played across high-variance sessions."],
-                  ["Partners run it up", <>Armed with our <Link href="/strategies" className="underline underline-offset-2">proprietary methods</Link>, each partner works their allocation.</>],
-                  ["Money flows back", "Winnings are returned to investors as dividends, at the partners' discretion — and payouts are already underway."],
-                ].map(([t, d], i) => (
-                  <li key={i} className="flex gap-4">
-                    <span className="text-neutral-400 tabular-nums shrink-0">0{i + 1}</span>
-                    <span>
-                      <strong className="font-semibold">{t}.</strong> {d}
+                  [
+                    "Partners pool capital",
+                    "Every dollar committed joins a single, shared book.",
+                  ],
+                  [
+                    "It's deployed in small stakes",
+                    "Capital is allotted per partner and played across high-variance sessions.",
+                  ],
+                  [
+                    "Partners run it up",
+                    <>
+                      Armed with our{" "}
+                      <Link
+                        href="/strategies"
+                        className="underline underline-offset-2"
+                      >
+                        proprietary methods
+                      </Link>
+                      , each partner works their allocation.
+                    </>,
+                  ],
+                  [
+                    "Money flows back",
+                    "Winnings are returned to investors as dividends, at the partners' discretion — and payouts are already underway.",
+                  ],
+                ].map(([title, body], i) => (
+                  <li
+                    key={i}
+                    className="flex gap-4 sm:gap-6 bg-[#f8f7f4] px-4 py-4 sm:px-5 [&+li]:border-t [&+li]:border-neutral-200"
+                  >
+                    <span className="w-6 shrink-0 pt-0.5 text-xs tabular-nums tracking-[0.12em] text-neutral-500">
+                      {`0${i + 1}`}
+                    </span>
+                    <span className="text-[15px] leading-relaxed text-neutral-700">
+                      <strong className="font-semibold text-neutral-900">
+                        {`${title}.`}
+                      </strong>{" "}
+                      {body}
                     </span>
                   </li>
                 ))}
               </ol>
 
-              <div className="mt-10 grid gap-8 sm:grid-cols-3 max-w-2xl">
-                <div>
-                  <h4 className="text-base">The 5% rule</h4>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-                    No more than 5% of the fund is ever live in one round. The oversized
-                    reserve is what lets us survive a cold streak instead of busting on one.
-                  </p>
-                </div>
-                <div>
-                  <h4 className="text-base">Distribution at discretion</h4>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-                    No rigid formula. After each run the partners return whatever they judge
-                    reasonable — generous in good stretches, conservative after a cold one.
-                  </p>
-                </div>
-                <div>
-                  <h4 className="text-base">Three strikes</h4>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-                    Lose your deployed bankroll three or more times (~$300) and your seat goes
-                    to a group vote of the remaining partners.
-                  </p>
-                </div>
+              <div className="mt-8 grid gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-3">
+                {[
+                  [
+                    "The 5% rule",
+                    "Position limit",
+                    "No more than 5% of the fund is ever live in one round. The oversized reserve is what lets us survive a cold streak instead of busting on one.",
+                  ],
+                  [
+                    "Distribution at discretion",
+                    "Payout policy",
+                    "No rigid formula. After each run the partners return whatever they judge reasonable — generous in good stretches, conservative after a cold one.",
+                  ],
+                  [
+                    "Three strikes",
+                    "Partner review",
+                    "Lose your deployed bankroll three or more times (~$300) and your seat goes to a group vote of the remaining partners.",
+                  ],
+                ].map(([title, kicker, body]) => (
+                  <div key={title} className="bg-[#f8f7f4] p-5">
+                    <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+                      {kicker}
+                    </div>
+                    <h4 className="mt-1.5 text-base">{title}</h4>
+                    <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+                      {body}
+                    </p>
+                  </div>
+                ))}
               </div>
             </section>
 
@@ -238,13 +343,31 @@ export default async function FundPage() {
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+function Tile({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: "gain" | "loss" | "pending";
+}) {
+  const valueColor =
+    tone === "gain"
+      ? "text-emerald-700"
+      : tone === "loss"
+        ? "text-red-600"
+        : tone === "pending"
+          ? "text-amber-700"
+          : "";
   return (
-    <div className="bg-[#f8f7f4] p-4 sm:p-5 text-center">
-      <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-400">
+    <div className="flex flex-col items-center bg-[#f8f7f4] px-4 py-6 sm:py-7 text-center">
+      <div className="flex min-h-[2.4em] items-center text-[11px] uppercase tracking-[0.12em] leading-tight text-neutral-400">
         {label}
       </div>
-      <div className="mt-1.5 text-xl sm:text-2xl tabular-nums">{value}</div>
+      <div className={`mt-2 text-2xl sm:text-[1.7rem] tabular-nums ${valueColor}`}>
+        {value}
+      </div>
     </div>
   );
 }
@@ -256,7 +379,12 @@ function ReportCard({ report }: { report: Report }) {
       className="group block border border-neutral-200 rounded-lg p-5 sm:p-6 no-underline hover:no-underline hover:border-neutral-400 transition-colors"
     >
       <div className="flex items-baseline justify-between gap-4">
-        <div className="text-lg">{report.label} — Investor Report</div>
+        <div>
+          <div className="text-lg">{formatSessionName(report.title)}</div>
+          <div className="mt-0.5 text-sm text-neutral-500">
+            {`${report.label} · Session memo`}
+          </div>
+        </div>
         <span className="shrink-0 text-sm text-neutral-500 group-hover:text-neutral-800 transition-colors">
           Read full report{" "}
           <span className="inline-block transition-transform group-hover:translate-x-0.5">
@@ -292,12 +420,14 @@ function SectionHead({ title, note }: { title: string; note: string }) {
   );
 }
 
-function EmptyState() {
+function EmptyState({
+  message = "Add the session to the Fund Sessions tab and publish its matching memo in Drive. It will appear here after the next refresh window.",
+}: {
+  message?: string;
+}) {
   return (
     <div className="border border-dashed border-neutral-300 rounded-lg p-8 text-center text-sm text-neutral-500 italic">
-      The performance timeline builds itself from the session P&amp;L reports in
-      the fund&rsquo;s Drive folders. Publish a session document and it appears
-      here after the next refresh window.
+      {message}
     </div>
   );
 }
@@ -314,19 +444,30 @@ function SessionSnapshot({ session }: { session: TimelineSession }) {
     <section className="reveal reveal-3">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-xl">Latest Investing Session</h3>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h3 className="text-xl">
+              {session.name
+                ? formatSessionName(session.name)
+                : "Latest Investing Session"}
+            </h3>
+            <SessionStatusBadge status={session.status} />
+          </div>
           <p className="text-sm text-neutral-500">
-            Session result only — not the lifetime P&amp;L
+            {`${session.date} · Session result only — not the lifetime P&L`}
           </p>
         </div>
-        <Link
-          href={`/fund/reports/${session.id}`}
-          className="text-sm text-neutral-500 no-underline hover:text-neutral-900"
-        >
-          View {session.date} report →
-        </Link>
+        {session.reportUrl && (
+          <Link
+            href={session.reportUrl}
+            className="text-sm text-neutral-500 no-underline hover:text-neutral-900"
+          >
+            {`View ${
+              session.name ? formatSessionName(session.name) : session.date
+            } memo →`}
+          </Link>
+        )}
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-lg border border-neutral-200 bg-neutral-200">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-px overflow-hidden rounded-lg border border-neutral-200 bg-neutral-200">
         <Tile
           label="Opening Bankroll"
           value={session.opening == null ? "—" : formatUsd(session.opening)}
@@ -334,6 +475,10 @@ function SessionSnapshot({ session }: { session: TimelineSession }) {
         <Tile
           label="Closing Bankroll"
           value={session.closing == null ? "—" : formatUsd(session.closing)}
+        />
+        <Tile
+          label="Peak NAV"
+          value={session.peakNav == null ? "—" : formatUsd(session.peakNav)}
         />
         <div className="bg-[#f8f7f4] p-4 text-center sm:p-5">
           <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-400">
@@ -358,95 +503,213 @@ function SessionSnapshot({ session }: { session: TimelineSession }) {
         </div>
       </div>
       <p className="mt-3 text-xs leading-relaxed text-neutral-500">
-        Formula: closing session bankroll − opening session bankroll. Lifetime
-        P&amp;L above is pulled separately from the balance sheet.
+        Formula: closing session bankroll − opening session bankroll. Overtime
+        P&amp;L is aggregated separately across the Fund Sessions tab.
       </p>
     </section>
   );
 }
 
-function LedgerBridge({
-  capital,
-  pnl,
-  totalLedger,
-  currentFundSize,
+function FundOverview({
+  funds,
+  reportsByTitle,
 }: {
-  capital: number;
-  pnl: number;
-  totalLedger: number;
-  currentFundSize: number;
+  funds: FundSummary[];
+  reportsByTitle: Map<string, Report>;
 }) {
-  if (pnl >= 0) {
-    const bridgeTotal = capital + pnl || 1;
-    const capPct = (capital / bridgeTotal) * 100;
-    const profitPct = (pnl / bridgeTotal) * 100;
-    return (
-      <div>
-        <div className="flex w-full h-10 gap-0.5">
-          <div
-            className="h-full bg-neutral-800 rounded-l-md flex items-center justify-center"
-            style={{ width: `${capPct}%` }}
-          />
-          <div
-            className="h-full bg-neutral-400 rounded-r-md flex items-center justify-center"
-            style={{ width: `${profitPct}%` }}
-          />
-        </div>
-        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-          <LegendItem swatch="bg-neutral-800" label="Capital raised" value={formatUsd(capital)} />
-          <LegendItem swatch="bg-neutral-400" label="Lifetime P&L" value={formatUsd(pnl)} />
-          <span className="text-neutral-400">
-            = {formatUsd(totalLedger)} gross ledger
-          </span>
-        </div>
-        <p className="mt-2 text-xs text-neutral-500">
-          Current recorded fund size: {formatUsd(currentFundSize)}.
-        </p>
-      </div>
-    );
-  }
-  // Loss: fund is below capital raised.
-  const lossPct = capital ? (Math.min(Math.abs(pnl), capital) / capital) * 100 : 0;
   return (
-    <div>
-      <div className="flex w-full h-10 gap-0.5">
-        <div
-          className="h-full bg-neutral-800 rounded-l-md"
-          style={{ width: `${100 - lossPct}%` }}
-        />
-        <div
-          className="h-full bg-neutral-300 rounded-r-md"
-          style={{ width: `${lossPct}%` }}
-        />
-      </div>
-      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <LegendItem swatch="bg-neutral-800" label="Capital raised" value={formatUsd(capital)} />
-        <LegendItem swatch="bg-neutral-300" label="Lifetime loss" value={formatUsd(Math.abs(pnl))} />
-        <span className="text-neutral-400">
-          = {formatUsd(totalLedger)} gross ledger
-        </span>
-      </div>
-      <p className="mt-2 text-xs text-neutral-500">
-        Current recorded fund size: {formatUsd(currentFundSize)}.
-      </p>
-    </div>
+    <section className="reveal reveal-3">
+      <SectionHead
+        title="Fund Overview"
+        note="Aggregate balances only — no individual investor data"
+      />
+      {funds.length === 0 ? (
+        <EmptyState message="Funds will appear here once the Fund Register tab lists at least one fund." />
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-neutral-200">
+          <table className="w-full min-w-[680px] text-sm">
+            <thead className="bg-[#efece4] text-left text-neutral-600">
+              <tr>
+                <th className="px-3 py-2.5 font-normal">Fund</th>
+                <th className="px-3 py-2.5 font-normal">Deployment</th>
+                <th className="px-3 py-2.5 text-right font-normal">Approved</th>
+                <th className="px-3 py-2.5 text-right font-normal">Current NAV</th>
+                <th className="px-3 py-2.5 text-right font-normal">Available</th>
+                <th className="px-3 py-2.5 text-right font-normal">P&amp;L</th>
+                <th className="px-3 py-2.5 font-normal">Latest Session</th>
+              </tr>
+            </thead>
+            <tbody>
+              {funds.map((fund) => {
+                const memo = reportsByTitle.get(
+                  fund.latestMemo.trim().toLowerCase(),
+                );
+                return (
+                  <tr key={fund.id} className="border-t border-neutral-200">
+                    <td className="px-3 py-2.5">
+                      <div>{fund.name || fund.id}</div>
+                      {fund.pendingCapital > 0 && (
+                        <div className="mt-0.5 text-xs text-neutral-500">
+                          {formatUsd(fund.pendingCapital)} pending · excluded
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <StatusPill status={fund.deploymentStatus} />
+                    </td>
+                    <MoneyCell value={fund.approvedCapital} />
+                    <MoneyCell value={fund.currentNav} />
+                    <MoneyCell value={fund.availableToDeploy} />
+                    <MoneyCell value={fund.realizedPnl} signed tone />
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {fund.latestSession ? (
+                        memo ? (
+                          <Link
+                            href={memo.url}
+                            className="text-neutral-700 hover:text-neutral-900"
+                          >
+                            {`${formatSessionName(memo.title)} →`}
+                            <span className="block text-xs text-neutral-400">
+                              {fund.latestSession}
+                            </span>
+                          </Link>
+                        ) : (
+                          <span className="text-neutral-500">
+                            {fund.latestSession}
+                          </span>
+                        )
+                      ) : (
+                        <span className="text-neutral-400">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
-function LegendItem({
-  swatch,
-  label,
-  value,
-}: {
-  swatch: string;
-  label: string;
-  value: string;
-}) {
+function StatusPill({ status }: { status: string }) {
+  const tone = status === "Available for Redeployment"
+    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+    : status === "Not Deployed"
+      ? "border-amber-200 bg-amber-50 text-amber-800"
+      : status === "Actively Deployed"
+        ? "border-blue-200 bg-blue-50 text-blue-800"
+        : status === "Closed — No Capital"
+          ? "border-red-200 bg-red-50 text-red-800"
+          : "border-neutral-200 bg-neutral-50 text-neutral-700";
   return (
-    <span className="inline-flex items-center gap-2">
-      <span className={`inline-block w-3 h-3 rounded-sm ${swatch}`} aria-hidden />
-      <span className="text-neutral-600">{label}</span>
-      <span className="tabular-nums">{value}</span>
+    <span
+      className={`inline-flex rounded-full border px-2.5 py-1 text-xs ${tone}`}
+    >
+      {status || "Not set"}
     </span>
+  );
+}
+
+function SessionStatusBadge({ status }: { status?: string }) {
+  if (!status) return null;
+  const s = status.toLowerCase();
+  const tone = /(complete|closed|settled|final)/.test(s)
+    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+    : /(progress|open|active|live)/.test(s)
+      ? "border-blue-200 bg-blue-50 text-blue-800"
+      : /(pending|review|draft)/.test(s)
+        ? "border-amber-200 bg-amber-50 text-amber-800"
+        : /(cancel|void|bust)/.test(s)
+          ? "border-red-200 bg-red-50 text-red-800"
+          : "border-neutral-200 bg-neutral-50 text-neutral-700";
+  return (
+    <span
+      className={`inline-flex rounded-full border px-2.5 py-1 text-xs ${tone}`}
+    >
+      {status}
+    </span>
+  );
+}
+
+function MoneyCell({
+  value,
+  signed = false,
+  tone = false,
+}: {
+  value: number;
+  signed?: boolean;
+  tone?: boolean;
+}) {
+  const color = tone
+    ? value > 0
+      ? "text-emerald-700"
+      : value < 0
+        ? "text-red-600"
+        : "text-neutral-500"
+    : "";
+  return (
+    <td className={`px-3 py-2.5 text-right tabular-nums whitespace-nowrap ${color}`}>
+      {signed && value !== 0 ? (value > 0 ? "+" : "−") : ""}
+      {formatUsd(Math.abs(value))}
+    </td>
+  );
+}
+
+function NavReconciliation({
+  approvedCapital,
+  realizedPnl,
+  dividendsPaid,
+  currentNav,
+  pendingCapital,
+}: {
+  approvedCapital: number;
+  realizedPnl: number;
+  dividendsPaid: number;
+  currentNav: number;
+  pendingCapital: number;
+}) {
+  const rows = [
+    { label: "Approved capital", value: approvedCapital, operator: "" },
+    { label: "Realized session P&L", value: realizedPnl, operator: "+" },
+    { label: "Dividends already paid", value: -dividendsPaid, operator: "−" },
+  ];
+  return (
+    <div className="overflow-hidden rounded-lg border border-neutral-200">
+      <div className="divide-y divide-neutral-200">
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            className="flex items-center justify-between gap-6 px-5 py-3 text-sm"
+          >
+            <span className="text-neutral-600">
+              {row.operator && (
+                <span className="mr-2 inline-block w-3 text-neutral-400">
+                  {row.operator}
+                </span>
+              )}
+              {row.label}
+            </span>
+            <span
+              className={`tabular-nums ${
+                row.value < 0 ? "text-red-600" : ""
+              }`}
+            >
+              {row.value < 0 ? "−" : ""}
+              {formatUsd(Math.abs(row.value))}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-6 border-t border-neutral-300 bg-[#efece4] px-5 py-4">
+        <strong>Current NAV</strong>
+        <strong className="tabular-nums">{formatUsd(currentNav)}</strong>
+      </div>
+      <div className="border-t border-neutral-200 px-5 py-3 text-xs text-neutral-500">
+        Pending contributions of {formatUsd(pendingCapital)} are shown
+        separately and do not enter this calculation.
+      </div>
+    </div>
   );
 }

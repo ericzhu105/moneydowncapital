@@ -8,3 +8,4 @@
  */
 export const LIVE_DATA_REVALIDATE_SECONDS = 15 * 60;
 export const LIVE_DATA_REFRESH_LABEL = "every 15 minutes";
+export const LIVE_DATA_REFRESH_COOLDOWN_SECONDS = 60;

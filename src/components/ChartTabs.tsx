@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import ComparisonChart from "@/components/ComparisonChart";
+import SessionChart from "@/components/SessionChart";
 import type { TimelineSession } from "@/lib/reports";
 import type { Benchmark } from "@/lib/benchmark";
 
@@ -77,11 +79,17 @@ export default function ChartTabs({
 
       {tab === "size" ? (
         <>
-          <TimelineTable timeline={timeline} />
+          <SessionChart timeline={timeline} />
+          <details className="mt-5 text-sm">
+            <summary className="cursor-pointer text-neutral-500 hover:text-neutral-800">
+              View as table
+            </summary>
+            <TimelineTable timeline={timeline} />
+          </details>
           <p className="mt-4 text-xs leading-relaxed text-neutral-500">
-            Session P&amp;L = closing bankroll − opening bankroll. These rows are
-            not summed into lifetime P&amp;L; the lifetime figure comes from the
-            balance-sheet ledger.
+            Session P&amp;L = closing bankroll − opening bankroll. Each point is
+            one session on its own bankroll; points are not summed into overtime
+            P&amp;L, which is reconciled through the aggregate fund register.
           </p>
         </>
       ) : (
@@ -122,18 +130,26 @@ export default function ChartTabs({
 function TimelineTable({ timeline }: { timeline: TimelineSession[] }) {
   return (
     <div className="mt-6 overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="w-full min-w-[520px] text-sm">
         <thead>
           <tr className="text-left text-neutral-400 border-b border-neutral-200">
             <th className="py-2 font-normal">Session</th>
+            <th className="py-2 font-normal">Status</th>
             <th className="py-2 font-normal text-right">P&amp;L</th>
             <th className="py-2 font-normal text-right">Closing NAV</th>
+            <th className="py-2 font-normal text-right">Memo</th>
           </tr>
         </thead>
         <tbody>
           {timeline.map((s) => (
             <tr key={s.id} className="border-b border-neutral-100">
-              <td className="py-2">{s.date}</td>
+              <td className="py-2">
+                <div>{s.name ?? s.date}</div>
+                {s.name && (
+                  <div className="text-xs text-neutral-400">{s.date}</div>
+                )}
+              </td>
+              <td className="py-2 text-neutral-500">{s.status || "—"}</td>
               <td
                 className={`py-2 text-right tabular-nums ${
                   s.pnl >= 0 ? "text-emerald-700" : "text-red-600"
@@ -144,6 +160,18 @@ function TimelineTable({ timeline }: { timeline: TimelineSession[] }) {
               </td>
               <td className="py-2 text-right tabular-nums text-neutral-600">
                 {s.closing != null ? usd(s.closing) : "—"}
+              </td>
+              <td className="py-2 text-right">
+                {s.reportUrl ? (
+                  <Link
+                    href={s.reportUrl}
+                    className="text-neutral-500 hover:text-neutral-900"
+                  >
+                    View →
+                  </Link>
+                ) : (
+                  <span className="text-neutral-300">—</span>
+                )}
               </td>
             </tr>
           ))}

@@ -86,11 +86,11 @@ export default function ComparisonChart({
             y1={yZero}
             x2={W - padX}
             y2={yZero}
-            stroke="#9a9a9a"
+            stroke="#8a8578"
             strokeWidth="1"
             strokeDasharray="4 4"
           />
-          <text x={padX} y={yZero - 6} fontSize="11" fill="#9a9a9a">
+          <text x={padX} y={yZero - 6} fontSize="11" fill="#6f6a5f">
             Start · 0%
           </text>
 

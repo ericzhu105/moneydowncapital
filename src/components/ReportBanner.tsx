@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getReports } from "@/lib/reports";
+import { formatSessionName } from "@/lib/session-label";
 
 // Site-wide announcement bar for the most recent investing session/report.
 // Rendered in the root layout so it appears on every page.
@@ -18,7 +19,7 @@ export default async function ReportBanner() {
           New
         </span>
         <span className="text-neutral-800">
-          Most recent investing session — {latest.label} report
+          {`Most recent investing session — ${formatSessionName(latest.title)}`}
         </span>
         <span className="text-neutral-500 group-hover:text-neutral-800 transition-colors">
           read it{" "}

@@ -9,9 +9,11 @@ const MEMBERS = [
   { name: "Darius", role: "Partner", specialty: "Le Digger", photo: "/team-darius.webp" },
   { name: "Andrew", role: "Partner", specialty: "Blackjack", photo: "/team-andrew.webp" },
   { name: "Arul", role: "Partner", specialty: "Indian Baccarat", photo: "/team-arul.webp" },
-  { name: "Rishid", role: "Partner", specialty: "Plinko", photo: "/team-rishid.webp" },
+  { name: "Satvik", role: "Partner", specialty: "Wanted Dead or a Wild", photo: "/team-satvik.webp" },
+  { name: "Jaggey", role: "Partner", specialty: "Plinko", photo: "/team-jaggey.webp" },
   { name: "Victor", role: "Partner", specialty: "Big Bass Bonanza", photo: "/team-victor.webp" },
   { name: "Ethan", role: "Partner", specialty: "Roulette", photo: "/team-ethan.webp" },
+  { name: "Henry", role: "Partner", specialty: "Blackjack", photo: "/team-henry.webp" },
 ];
 
 export default function TeamPage() {
