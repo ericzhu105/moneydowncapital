@@ -5,7 +5,8 @@ import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
 import { getReport } from "@/lib/reports";
 
-export const revalidate = 28800;
+// Must stay aligned with the shared Drive data cache.
+export const revalidate = 900;
 
 // The recording that accompanies the July session report.
 const SESSION_VIDEO: Record<string, string> = {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PerformanceChart from "@/components/PerformanceChart";
 import ComparisonChart from "@/components/ComparisonChart";
 import type { TimelineSession } from "@/lib/reports";
 import type { Benchmark } from "@/lib/benchmark";
@@ -21,17 +20,11 @@ const signedPct = (n: number) =>
 
 export default function ChartTabs({
   timeline,
-  capital,
-  fundSize,
-  dividendsPaid,
   fundSeries,
   benchmark,
   fundReturnPct,
 }: {
   timeline: TimelineSession[];
-  capital: number;
-  fundSize: number;
-  dividendsPaid: number;
   fundSeries: Pt[];
   benchmark: Benchmark;
   fundReturnPct: number;
@@ -43,11 +36,11 @@ export default function ChartTabs({
     <section className="reveal reveal-3">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h3 className="text-xl">Fund Performance</h3>
+          <h3 className="text-xl">Performance Views</h3>
           <p className="text-sm text-neutral-500">
             {tab === "size"
-              ? "Built from each session report — profit above your capital, red zone below"
-              : "Return since inception, against the market over the same stretch"}
+              ? "Each session uses its own opening and closing bankroll"
+              : "Lifetime ledger return against the market benchmark"}
           </p>
         </div>
         <div
@@ -65,7 +58,7 @@ export default function ChartTabs({
                 : "text-neutral-600 hover:text-neutral-900"
             }`}
           >
-            Fund Size
+            Sessions
           </button>
           <button
             role="tab"
@@ -84,15 +77,11 @@ export default function ChartTabs({
 
       {tab === "size" ? (
         <>
-          <PerformanceChart
-            timeline={timeline}
-            capital={capital}
-            current={fundSize}
-          />
           <TimelineTable timeline={timeline} />
-          <p className="mt-4 text-sm text-neutral-500">
-            Started with {usd(capital)} · {usd(fundSize)} now · {usd(dividendsPaid)}{" "}
-            paid back to investors.
+          <p className="mt-4 text-xs leading-relaxed text-neutral-500">
+            Session P&amp;L = closing bankroll − opening bankroll. These rows are
+            not summed into lifetime P&amp;L; the lifetime figure comes from the
+            balance-sheet ledger.
           </p>
         </>
       ) : (

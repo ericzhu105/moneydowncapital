@@ -4,41 +4,31 @@
 //  - The Google Sheet is shared read-only ("anyone with the link"), so no
 //    credentials or service-account keys are involved. Nothing secret lives in
 //    this repo.
-//  - We never persist the data: each fetch is cached in Next's ISR layer for 8h
-//    (~3x/day) and re-pulled after that. There is no database and no committed
-//    snapshot of the numbers.
+//  - We never persist the data: each fetch is cached in Next's data cache for
+//    15 minutes. There is no database and no committed snapshot of the numbers.
 //  - This module is only ever imported by server components. It performs read-only
 //    GETs against Google's export endpoints — it can never write to the sheet.
+
+import { LIVE_DATA_REVALIDATE_SECONDS } from "@/lib/live-data";
 
 const SHEET_ID =
   process.env.FUND_SHEET_ID ?? "1rnh-KuYJvnVcRQYQ9sgKwHJ9M8zLK2C-QwxABRy7mn8";
 
-// 8 hours ≈ three refreshes a day.
-const REVALIDATE_SECONDS = 60 * 60 * 8;
-
 // Known tab gids in the current sheet.
 const GID_OVERVIEW = 0;
 const GID_METRICS = 1001;
-// The dated history tab is referenced by name so you only have to create a tab
-// literally named "Sessions" (columns: Date, P&L, Fund Size, Dividends).
-const SESSIONS_TAB_NAME = "Sessions";
 
 export type Investor = { name: string; amount: number; dividends: number };
-export type Session = {
-  date: string;
-  pnl: number;
-  fundSize: number | null;
-  dividends: number | null;
-};
 
 export type FundData = {
   ok: boolean;
   fundSize: number;
   capitalRaised: number;
   dividendsPaid: number;
+  /** Lifetime / overtime P&L from the balance-sheet ledger only. */
   totalPnl: number;
+  totalLedger: number;
   investors: Investor[];
-  sessions: Session[];
 };
 
 /** Minimal RFC-4180-ish CSV parser (handles quoted fields and embedded commas). */
@@ -95,7 +85,12 @@ function parseMoney(raw: string | undefined): number {
 
 async function fetchCsv(url: string): Promise<string[][] | null> {
   try {
-    const res = await fetch(url, { next: { revalidate: REVALIDATE_SECONDS } });
+    const res = await fetch(url, {
+      next: {
+        revalidate: LIVE_DATA_REVALIDATE_SECONDS,
+        tags: ["fund-ledger"],
+      },
+    });
     if (!res.ok) return null;
     const text = await res.text();
     // gviz returns a JSON error envelope (not CSV) when a tab name doesn't exist.
@@ -111,14 +106,6 @@ async function fetchCsv(url: string): Promise<string[][] | null> {
 function csvByGid(gid: number): Promise<string[][] | null> {
   return fetchCsv(
     `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`,
-  );
-}
-
-function csvByName(name: string): Promise<string[][] | null> {
-  return fetchCsv(
-    `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(
-      name,
-    )}`,
   );
 }
 
@@ -139,8 +126,10 @@ function parseInvestors(rows: string[][]): Investor[] {
   for (const r of rows) {
     const name = (r[1] ?? "").trim();
     const amountCell = (r[2] ?? "").trim();
+    const status = (r[6] ?? "").trim().toLowerCase();
     if (!name || name.toLowerCase() === "investors") continue;
     if (!amountCell.includes("$")) continue; // skip group labels like "BJ"
+    if (status && status !== "approved") continue;
     investors.push({
       name,
       amount: parseMoney(amountCell),
@@ -164,44 +153,14 @@ function findFundSizeInOverview(rows: string[][]): number | null {
   return null;
 }
 
-/** Sessions tab: map columns by fuzzy header match, one row per session. */
-function parseSessions(rows: string[][]): Session[] {
-  if (rows.length < 2) return [];
-  const header = rows[0].map((h) => (h ?? "").trim().toLowerCase());
-  const find = (...needles: string[]) =>
-    header.findIndex((h) => needles.some((n) => h.includes(n)));
-
-  const iDate = find("date");
-  const iPnl = find("p&l", "pnl", "p & l", "profit");
-  const iFund = find("fund size", "fund", "balance");
-  const iDiv = find("dividend");
-  if (iDate === -1) return [];
-
-  const sessions: Session[] = [];
-  for (let i = 1; i < rows.length; i++) {
-    const r = rows[i];
-    const date = (r[iDate] ?? "").trim();
-    if (!date) continue;
-    sessions.push({
-      date,
-      pnl: iPnl === -1 ? 0 : parseMoney(r[iPnl]),
-      fundSize: iFund === -1 ? null : parseMoney(r[iFund]),
-      dividends: iDiv === -1 ? null : parseMoney(r[iDiv]),
-    });
-  }
-  return sessions;
-}
-
 export async function getFundData(): Promise<FundData> {
-  const [metricsRows, overviewRows, sessionRows] = await Promise.all([
+  const [metricsRows, overviewRows] = await Promise.all([
     csvByGid(GID_METRICS),
     csvByGid(GID_OVERVIEW),
-    csvByName(SESSIONS_TAB_NAME),
   ]);
 
   const metrics = metricsRows ? parseMetrics(metricsRows) : {};
   const investors = overviewRows ? parseInvestors(overviewRows) : [];
-  const sessions = sessionRows ? parseSessions(sessionRows) : [];
 
   const fundSize =
     metrics["current fund size"] ??
@@ -212,7 +171,12 @@ export async function getFundData(): Promise<FundData> {
   const dividendsPaid =
     metrics["total dividends paid"] ??
     investors.reduce((s, i) => s + i.dividends, 0);
-  const totalPnl = metrics["total p&l"] ?? fundSize - capitalRaised;
+  // Lifetime P&L is deliberately independent from any single investing-session
+  // report. Prefer the ledger's explicit aggregation; use the standard economic
+  // bridge only if that metric is unavailable.
+  const totalPnl =
+    metrics["total p&l"] ?? fundSize + dividendsPaid - capitalRaised;
+  const totalLedger = metrics["total ledger"] ?? capitalRaised + totalPnl;
 
   return {
     ok: Boolean(metricsRows || overviewRows),
@@ -220,8 +184,8 @@ export async function getFundData(): Promise<FundData> {
     capitalRaised,
     dividendsPaid,
     totalPnl,
+    totalLedger,
     investors,
-    sessions,
   };
 }
 

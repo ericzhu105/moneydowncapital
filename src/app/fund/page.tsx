@@ -4,11 +4,17 @@ import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
 import ChartTabs from "@/components/ChartTabs";
 import { getFundData, formatUsd } from "@/lib/fund";
-import { getReports, getSessionTimeline, type Report } from "@/lib/reports";
+import {
+  getReports,
+  getSessionTimeline,
+  type Report,
+  type TimelineSession,
+} from "@/lib/reports";
 import { getSp500Benchmark } from "@/lib/benchmark";
+import { LIVE_DATA_REFRESH_LABEL } from "@/lib/live-data";
 
-// Route-level ISR: the page is regenerated at most every 8 hours (~3x/day).
-export const revalidate = 28800;
+// Must be a statically analyzable literal in Next 16.
+export const revalidate = 900;
 
 export const metadata: Metadata = {
   title: "The Fund — Money Down Capital",
@@ -23,27 +29,22 @@ export default async function FundPage() {
     getSessionTimeline(),
     getSp500Benchmark(),
   ]);
-  const dividendsOutstanding = Math.max(
+  const capitalNotDistributed = Math.max(
     0,
     data.capitalRaised - data.dividendsPaid,
   );
+  const latestSession = timeline.at(-1) ?? null;
 
-  // Money Down's return path, indexed to capital and normalized to [0,1] time.
+  // Lifetime return comes only from the balance-sheet P&L. Session bankrolls
+  // are separate and must not be substituted for current fund size.
   const fundReturnPct =
     data.capitalRaised > 0
-      ? (data.fundSize / data.capitalRaised - 1) * 100
+      ? (data.totalPnl / data.capitalRaised) * 100
       : 0;
-  const navPath = [data.capitalRaised];
-  for (const s of timeline) {
-    navPath.push(s.closing ?? navPath[navPath.length - 1] + s.pnl);
-  }
-  if (Math.abs(navPath[navPath.length - 1] - data.fundSize) > 0.005) {
-    navPath.push(data.fundSize);
-  }
-  const fundSeries = navPath.map((v, i) => ({
-    t: navPath.length > 1 ? i / (navPath.length - 1) : 0,
-    ret: data.capitalRaised > 0 ? (v / data.capitalRaised - 1) * 100 : 0,
-  }));
+  const fundSeries = [
+    { t: 0, ret: 0 },
+    { t: 1, ret: fundReturnPct },
+  ];
 
   return (
     <>
@@ -51,7 +52,8 @@ export default async function FundPage() {
       <main className="max-w-3xl mx-auto px-6">
         <h2 className="reveal text-2xl text-center mt-16 mb-3">The Fund</h2>
         <p className="reveal reveal-2 text-center text-neutral-500 italic mb-14 max-w-xl mx-auto">
-          Synced from our ledger a few times a day — nothing here is stored.
+          Synced from the live ledger {LIVE_DATA_REFRESH_LABEL}. Reloading the
+          page does not create a duplicate pull.
         </p>
 
         {!data.ok ? (
@@ -70,7 +72,7 @@ export default async function FundPage() {
               </div>
               <div className="mt-3 text-sm text-neutral-500">
                 {data.totalPnl >= 0 ? "▲" : "▼"} {formatUsd(Math.abs(data.totalPnl))}{" "}
-                all-time {data.totalPnl >= 0 ? "profit" : "loss"} on{" "}
+                lifetime ledger {data.totalPnl >= 0 ? "profit" : "loss"} on{" "}
                 {formatUsd(data.capitalRaised)} raised
               </div>
             </section>
@@ -79,7 +81,7 @@ export default async function FundPage() {
             <section className="reveal reveal-3 grid grid-cols-2 sm:grid-cols-4 gap-px bg-neutral-200 border border-neutral-200">
               <Tile label="Capital Raised" value={formatUsd(data.capitalRaised)} />
               <Tile
-                label="Total P&L"
+                label="Lifetime P&L"
                 value={`${data.totalPnl >= 0 ? "+" : "−"}${formatUsd(
                   Math.abs(data.totalPnl),
                 )}`}
@@ -88,26 +90,27 @@ export default async function FundPage() {
               <Tile label="Investors" value={String(data.investors.length)} />
             </section>
 
-            {/* Fund composition */}
+            {/* Session accounting stays separate from the lifetime ledger. */}
+            {latestSession && <SessionSnapshot session={latestSession} />}
+
+            {/* Lifetime ledger bridge */}
             <section className="reveal reveal-3">
               <SectionHead
-                title="Fund Composition"
-                note="How the current balance breaks down"
+                title="Lifetime P&L Reconciliation"
+                note="Balance-sheet aggregation, independent of any one session"
               />
-              <CompositionBar
+              <LedgerBridge
                 capital={data.capitalRaised}
                 pnl={data.totalPnl}
-                fundSize={data.fundSize}
+                totalLedger={data.totalLedger}
+                currentFundSize={data.fundSize}
               />
             </section>
 
-            {/* Fund performance — switchable between Fund Size and vs S&P 500 */}
+            {/* Session performance and lifetime benchmark remain separate views. */}
             {timeline.length >= 1 ? (
               <ChartTabs
                 timeline={timeline}
-                capital={data.capitalRaised}
-                fundSize={data.fundSize}
-                dividendsPaid={data.dividendsPaid}
                 fundSeries={fundSeries}
                 benchmark={benchmark}
                 fundReturnPct={fundReturnPct}
@@ -115,8 +118,8 @@ export default async function FundPage() {
             ) : (
               <section className="reveal reveal-3">
                 <SectionHead
-                  title="Fund Size Over Time"
-                  note="Built from each session report"
+                  title="Investing Sessions"
+                  note="Calculated independently from each session report"
                 />
                 <EmptyState />
               </section>
@@ -129,10 +132,10 @@ export default async function FundPage() {
                 note="Contributions and dividends paid to date"
               />
               <div className="space-y-3">
-                {data.investors.map((inv) => {
+                {data.investors.map((inv, index) => {
                   const max = Math.max(...data.investors.map((i) => i.amount), 1);
                   return (
-                    <div key={inv.name} className="flex items-center gap-3">
+                    <div key={`${inv.name}-${index}`} className="flex items-center gap-3">
                       <div className="w-16 sm:w-28 shrink-0 text-sm truncate">
                         {inv.name}
                       </div>
@@ -156,7 +159,8 @@ export default async function FundPage() {
               </div>
               <p className="mt-5 text-sm text-neutral-500">
                 {formatUsd(data.dividendsPaid)} paid out ·{" "}
-                {formatUsd(dividendsOutstanding)} of capital still on the table.
+                {formatUsd(capitalNotDistributed)} of contributed capital has not
+                been distributed as dividends.
               </p>
             </section>
 
@@ -211,7 +215,7 @@ export default async function FundPage() {
             <section className="reveal reveal-3">
               <SectionHead
                 title="Investor Reports"
-                note="Session P&L write-ups, straight from the ledger"
+                note={`Session documents discovered from Drive ${LIVE_DATA_REFRESH_LABEL}`}
               />
               {reports.length > 0 ? (
                 <div className="space-y-4">
@@ -292,25 +296,90 @@ function EmptyState() {
   return (
     <div className="border border-dashed border-neutral-300 rounded-lg p-8 text-center text-sm text-neutral-500 italic">
       The performance timeline builds itself from the session P&amp;L reports in
-      the fund&rsquo;s Drive folder. Publish a session report and it appears here
-      automatically.
+      the fund&rsquo;s Drive folders. Publish a session document and it appears
+      here after the next refresh window.
     </div>
   );
 }
 
-function CompositionBar({
+function SessionSnapshot({ session }: { session: TimelineSession }) {
+  const returnPct =
+    session.opening && session.opening !== 0
+      ? (session.pnl / session.opening) * 100
+      : null;
+  const pnlTone =
+    session.pnl >= 0 ? "text-emerald-700" : "text-red-600";
+
+  return (
+    <section className="reveal reveal-3">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="text-xl">Latest Investing Session</h3>
+          <p className="text-sm text-neutral-500">
+            Session result only — not the lifetime P&amp;L
+          </p>
+        </div>
+        <Link
+          href={`/fund/reports/${session.id}`}
+          className="text-sm text-neutral-500 no-underline hover:text-neutral-900"
+        >
+          View {session.date} report →
+        </Link>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-lg border border-neutral-200 bg-neutral-200">
+        <Tile
+          label="Opening Bankroll"
+          value={session.opening == null ? "—" : formatUsd(session.opening)}
+        />
+        <Tile
+          label="Closing Bankroll"
+          value={session.closing == null ? "—" : formatUsd(session.closing)}
+        />
+        <div className="bg-[#f8f7f4] p-4 text-center sm:p-5">
+          <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-400">
+            Session P&amp;L
+          </div>
+          <div className={`mt-1.5 text-xl tabular-nums sm:text-2xl ${pnlTone}`}>
+            {session.pnl >= 0 ? "+" : "−"}
+            {formatUsd(Math.abs(session.pnl))}
+          </div>
+        </div>
+        <div className="bg-[#f8f7f4] p-4 text-center sm:p-5">
+          <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-400">
+            Session Return
+          </div>
+          <div className={`mt-1.5 text-xl tabular-nums sm:text-2xl ${pnlTone}`}>
+            {returnPct == null
+              ? "—"
+              : `${returnPct >= 0 ? "+" : "−"}${Math.abs(returnPct).toFixed(
+                  2,
+                )}%`}
+          </div>
+        </div>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-neutral-500">
+        Formula: closing session bankroll − opening session bankroll. Lifetime
+        P&amp;L above is pulled separately from the balance sheet.
+      </p>
+    </section>
+  );
+}
+
+function LedgerBridge({
   capital,
   pnl,
-  fundSize,
+  totalLedger,
+  currentFundSize,
 }: {
   capital: number;
   pnl: number;
-  fundSize: number;
+  totalLedger: number;
+  currentFundSize: number;
 }) {
   if (pnl >= 0) {
-    const total = capital + pnl || 1;
-    const capPct = (capital / total) * 100;
-    const profitPct = (pnl / total) * 100;
+    const bridgeTotal = capital + pnl || 1;
+    const capPct = (capital / bridgeTotal) * 100;
+    const profitPct = (pnl / bridgeTotal) * 100;
     return (
       <div>
         <div className="flex w-full h-10 gap-0.5">
@@ -325,9 +394,14 @@ function CompositionBar({
         </div>
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
           <LegendItem swatch="bg-neutral-800" label="Capital raised" value={formatUsd(capital)} />
-          <LegendItem swatch="bg-neutral-400" label="Profit" value={formatUsd(pnl)} />
-          <span className="text-neutral-400">= {formatUsd(fundSize)} fund size</span>
+          <LegendItem swatch="bg-neutral-400" label="Lifetime P&L" value={formatUsd(pnl)} />
+          <span className="text-neutral-400">
+            = {formatUsd(totalLedger)} gross ledger
+          </span>
         </div>
+        <p className="mt-2 text-xs text-neutral-500">
+          Current recorded fund size: {formatUsd(currentFundSize)}.
+        </p>
       </div>
     );
   }
@@ -346,10 +420,15 @@ function CompositionBar({
         />
       </div>
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <LegendItem swatch="bg-neutral-800" label="Remaining" value={formatUsd(fundSize)} />
-        <LegendItem swatch="bg-neutral-300" label="Loss" value={formatUsd(Math.abs(pnl))} />
-        <span className="text-neutral-400">of {formatUsd(capital)} raised</span>
+        <LegendItem swatch="bg-neutral-800" label="Capital raised" value={formatUsd(capital)} />
+        <LegendItem swatch="bg-neutral-300" label="Lifetime loss" value={formatUsd(Math.abs(pnl))} />
+        <span className="text-neutral-400">
+          = {formatUsd(totalLedger)} gross ledger
+        </span>
       </div>
+      <p className="mt-2 text-xs text-neutral-500">
+        Current recorded fund size: {formatUsd(currentFundSize)}.
+      </p>
     </div>
   );
 }
@@ -371,4 +450,3 @@ function LegendItem({
     </span>
   );
 }
-

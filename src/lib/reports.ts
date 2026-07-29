@@ -1,15 +1,16 @@
-// Server-only: reads investing-session "reports" straight from the shared Drive
-// folder. Same privacy model as the fund data — the folder is shared read-only,
-// no credentials, and nothing is persisted (each fetch is ISR-cached 8h ≈ 3x/day
-// and re-pulled after that). New report docs dropped into the folder are picked
-// up automatically; no code change needed.
+// Server-only: reads investing-session reports straight from the shared Drive
+// tree. The root may contain nested folders; documents added anywhere below it
+// are discovered automatically on the next shared 15-minute refresh.
 
-const FOLDER_ID =
+import { unstable_cache } from "next/cache";
+import { LIVE_DATA_REVALIDATE_SECONDS } from "@/lib/live-data";
+
+const ROOT_FOLDER_ID =
   process.env.FUND_DRIVE_FOLDER_ID ?? "16akZ3cvOXPvEMs12OS_y2ahdFU_JSfc0";
 // The balance-sheet spreadsheet lives in the same folder; it is not a report.
 const SHEET_ID = "1rnh-KuYJvnVcRQYQ9sgKwHJ9M8zLK2C-QwxABRy7mn8";
-
-const REVALIDATE_SECONDS = 60 * 60 * 8;
+const MAX_FOLDER_DEPTH = 4;
+const DEFAULT_REPORT_YEAR = Number(process.env.FUND_REPORT_YEAR ?? "2026");
 
 export type ReportMetric = { label: string; value: string };
 export type Report = {
@@ -33,7 +34,12 @@ function decodeEntities(s: string): string {
 
 async function fetchText(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, { next: { revalidate: REVALIDATE_SECONDS } });
+    const res = await fetch(url, {
+      next: {
+        revalidate: LIVE_DATA_REVALIDATE_SECONDS,
+        tags: ["fund-reports"],
+      },
+    });
     if (!res.ok) return null;
     return await res.text();
   } catch {
@@ -41,25 +47,78 @@ async function fetchText(url: string): Promise<string | null> {
   }
 }
 
-/** Enumerate the shared folder → [{id, title}] for every file it contains. */
-async function listFolder(): Promise<{ id: string; title: string }[]> {
+type DriveEntry = {
+  id: string;
+  title: string;
+  kind: "document" | "folder" | "spreadsheet" | "other";
+};
+
+/** Enumerate one public folder without requiring a Drive API key. */
+async function listFolder(folderId: string): Promise<DriveEntry[]> {
   const html = await fetchText(
-    `https://drive.google.com/embeddedfolderview?id=${FOLDER_ID}#list`,
+    `https://drive.google.com/embeddedfolderview?id=${folderId}#list`,
   );
   if (!html) return [];
-  const entries: { id: string; title: string }[] = [];
-  const idRe = /id="entry-([A-Za-z0-9_-]{20,})"/g;
-  const titleRe = /flip-entry-title">([^<]+)</g;
-  const ids: string[] = [];
-  const titles: string[] = [];
+
+  const entries: DriveEntry[] = [];
+  const entryRe =
+    /<div class="flip-entry" id="entry-([A-Za-z0-9_-]{20,})"[\s\S]*?<a href="([^"]+)"[\s\S]*?<div class="flip-entry-title">([^<]+)<\/div>/g;
   let m: RegExpExecArray | null;
-  while ((m = idRe.exec(html))) ids.push(m[1]);
-  while ((m = titleRe.exec(html))) titles.push(decodeEntities(m[1]).trim());
-  for (let i = 0; i < Math.min(ids.length, titles.length); i++) {
-    entries.push({ id: ids[i], title: titles[i] });
+  while ((m = entryRe.exec(html))) {
+    const href = decodeEntities(m[2]);
+    const kind: DriveEntry["kind"] = href.includes("/drive/folders/")
+      ? "folder"
+      : href.includes("/document/d/")
+        ? "document"
+        : href.includes("/spreadsheets/d/")
+          ? "spreadsheet"
+          : "other";
+    entries.push({
+      id: m[1],
+      title: decodeEntities(m[3]).trim(),
+      kind,
+    });
   }
   return entries;
 }
+
+/**
+ * Walk the public Drive tree and return Google Docs only. This handles the
+ * current Root → Investing Sessions structure while tolerating future nested
+ * year/month folders. Depth and visited checks prevent accidental runaway walks.
+ */
+async function walkReportDocuments(
+  folderId: string,
+  depth: number,
+  visited: Set<string>,
+): Promise<DriveEntry[]> {
+  if (depth > MAX_FOLDER_DEPTH || visited.has(folderId)) return [];
+  visited.add(folderId);
+
+  const entries = await listFolder(folderId);
+  const documents = entries.filter(
+    (entry) =>
+      entry.kind === "document" &&
+      entry.id !== SHEET_ID &&
+      !/balance sheet/i.test(entry.title),
+  );
+  const folders = entries.filter((entry) => entry.kind === "folder");
+  const nested = await Promise.all(
+    folders.map((folder) =>
+      walkReportDocuments(folder.id, depth + 1, visited),
+    ),
+  );
+  return documents.concat(...nested);
+}
+
+const getReportFiles = unstable_cache(
+  () => walkReportDocuments(ROOT_FOLDER_ID, 0, new Set<string>()),
+  ["fund-report-files-v2", ROOT_FOLDER_ID],
+  {
+    revalidate: LIVE_DATA_REVALIDATE_SECONDS,
+    tags: ["fund-reports"],
+  },
+);
 
 const MONTHS = [
   "january",
@@ -84,9 +143,57 @@ function parseDate(text: string): { label: string; sortKey: number } | null {
   if (!m) return null;
   const month = MONTHS.indexOf(m[1].toLowerCase());
   const day = parseInt(m[2], 10);
-  const year = m[3] ? parseInt(m[3], 10) : new Date().getFullYear();
+  const year = m[3] ? parseInt(m[3], 10) : DEFAULT_REPORT_YEAR;
   const label = `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${day}`;
-  return { label, sortKey: year * 10000 + month * 100 + day };
+  return { label, sortKey: year * 10000 + (month + 1) * 100 + day };
+}
+
+function parseAmount(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const negative = /^\(.*\)$/.test(raw.trim()) || /^[−-]/.test(raw.trim());
+  const value = Number.parseFloat(raw.replace(/[^0-9.]/g, ""));
+  if (Number.isNaN(value)) return null;
+  return negative ? -value : value;
+}
+
+function money(value: number, signed = false): string {
+  const amount = Math.abs(value).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  if (!signed) return `$${amount}`;
+  return `${value >= 0 ? "+" : "−"}$${amount}`;
+}
+
+/**
+ * Derive session boundaries from a raw play log such as
+ * "$9,500 -> $8,000" ... "$13,067.80 -> $17,800 -> 0".
+ *
+ * This formula is intentionally session-only:
+ *   session P&L = closing session bankroll - opening session bankroll
+ * It is never added to or substituted for the balance sheet's lifetime P&L.
+ */
+function deriveSessionFromTransitions(text: string): {
+  opening: number;
+  closing: number;
+} | null {
+  const transitions = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /(?:→|->|>)/.test(line) && /\d/.test(line))
+    .map((line) =>
+      Array.from(
+        line.matchAll(/\$?\s*(-?\d[\d,]*(?:\.\d+)?)/g),
+        (match) => parseAmount(match[1]),
+      ).filter((value): value is number => value !== null),
+    )
+    .filter((values) => values.length >= 2);
+
+  if (transitions.length === 0) return null;
+  return {
+    opening: transitions[0][0],
+    closing: transitions[transitions.length - 1].at(-1) ?? 0,
+  };
 }
 
 /** Best-effort extraction of a prose summary + a few headline figures. */
@@ -104,31 +211,54 @@ function summarize(text: string): { summary: string; metrics: ReportMetric[] } {
       break;
     }
   }
+  const named = (re: RegExp) => parseAmount(text.match(re)?.[1]);
+  const reportedOpening = named(
+    /Opening capital\s*([+\-]?\$[\d,]+(?:\.\d{1,2})?)/i,
+  );
+  const reportedClosing = named(
+    /Closing NAV\s*([+\-]?\$[\d,]+(?:\.\d{1,2})?)/i,
+  );
+  const derived = deriveSessionFromTransitions(text);
+  const opening = reportedOpening ?? derived?.opening ?? null;
+  const closing = reportedClosing ?? derived?.closing ?? null;
+
+  const metrics: ReportMetric[] = [];
+  if (opening !== null) metrics.push({ label: "Opening", value: money(opening) });
+  if (closing !== null)
+    metrics.push({ label: "Closing NAV", value: money(closing) });
+
+  if (opening !== null && closing !== null) {
+    const pnl = closing - opening;
+    const returnPct = opening === 0 ? null : (pnl / opening) * 100;
+    metrics.push({ label: "Net P&L", value: money(pnl, true) });
+    if (returnPct !== null) {
+      metrics.push({
+        label: "Return",
+        value: `${returnPct >= 0 ? "+" : "−"}${Math.abs(returnPct).toFixed(2)}%`,
+      });
+    }
+
+    if (!summary) {
+      summary = `Session bankroll moved from ${money(opening)} to ${money(
+        closing,
+      )}, producing ${money(pnl, true)} in session P&L${
+        returnPct === null
+          ? "."
+          : ` (${returnPct >= 0 ? "+" : "−"}${Math.abs(returnPct).toFixed(2)}%).`
+      }`;
+    }
+  }
+
   if (!summary) {
     summary = lines.find((l) => l.length >= 60) ?? lines[0] ?? "";
   }
   if (summary.length > 320) summary = summary.slice(0, 317).trimEnd() + "…";
 
-  const grab = (label: string, re: RegExp): ReportMetric | null => {
-    const m = text.match(re);
-    return m ? { label, value: m[1].trim() } : null;
-  };
-  const metrics = [
-    grab("Opening", /Opening capital[\s]*([+\-]?\$[\d,]+\.\d{2})/i),
-    grab("Closing NAV", /Closing NAV[\s]*([+\-]?\$[\d,]+\.\d{2})/i),
-    grab("Net P&L", /Net P&L[\s]*([+\-]?\$[\d,]+\.\d{2})/i),
-    grab("Return", /Session return[\s]*([+\-]?[\d.]+%)/i),
-  ].filter((x): x is ReportMetric => x !== null);
-
   return { summary, metrics };
 }
 
-export async function getReports(): Promise<Report[]> {
-  const files = await listFolder();
-  const docFiles = files.filter(
-    (f) => f.id !== SHEET_ID && !/balance sheet/i.test(f.title),
-  );
-
+async function loadReports(): Promise<Report[]> {
+  const docFiles = await getReportFiles();
   const reports = await Promise.all(
     docFiles.map(async (f, idx): Promise<Report> => {
       const text =
@@ -152,6 +282,15 @@ export async function getReports(): Promise<Report[]> {
 
   return reports.sort((a, b) => b.sortKey - a.sortKey);
 }
+
+export const getReports = unstable_cache(
+  loadReports,
+  ["fund-reports-v3", ROOT_FOLDER_ID],
+  {
+    revalidate: LIVE_DATA_REVALIDATE_SECONDS,
+    tags: ["fund-reports"],
+  },
+);
 
 export type FullReport = {
   id: string;
@@ -232,11 +371,9 @@ function metricsFromText(text: string): { summary: string; metrics: ReportMetric
 
 /** Fetch a single report and render it as on-site HTML. Only docs that live in
  *  our shared folder are eligible (prevents rendering arbitrary doc IDs). */
-export async function getReport(id: string): Promise<FullReport | null> {
-  const files = await listFolder();
-  const file = files.find(
-    (f) => f.id === id && f.id !== SHEET_ID && !/balance sheet/i.test(f.title),
-  );
+async function loadReport(id: string): Promise<FullReport | null> {
+  const files = await getReportFiles();
+  const file = files.find((entry) => entry.id === id);
   if (!file) return null;
 
   const [raw, text] = await Promise.all([
@@ -259,6 +396,19 @@ export async function getReport(id: string): Promise<FullReport | null> {
   };
 }
 
+const getCachedReport = unstable_cache(
+  loadReport,
+  ["fund-full-report-v2", ROOT_FOLDER_ID],
+  {
+    revalidate: LIVE_DATA_REVALIDATE_SECONDS,
+    tags: ["fund-reports"],
+  },
+);
+
+export function getReport(id: string): Promise<FullReport | null> {
+  return getCachedReport(id);
+}
+
 /** Parse a metric string like "+$338.00" / "($50)" / "-12.3%" into a number. */
 function numFromMetric(s: string | undefined): number | null {
   if (!s) return null;
@@ -278,10 +428,9 @@ export type TimelineSession = {
 };
 
 /**
- * The fund's performance timeline, derived entirely from the session P&L docs in
- * the Drive folder — ordered oldest → newest. Each doc's Opening / Closing NAV /
- * Net P&L feed the fund's balance sheet, so dropping a new "…P&L" doc into the
- * folder extends the timeline automatically. No cron, nothing stored.
+ * Session-only timeline, derived entirely from the P&L docs and ordered oldest
+ * → newest. It is intentionally not aggregated into the lifetime balance-sheet
+ * P&L. Dropping a report into any nested Drive folder extends this list.
  */
 export async function getSessionTimeline(): Promise<TimelineSession[]> {
   const reports = await getReports();
