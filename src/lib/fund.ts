@@ -320,76 +320,269 @@ export { formatUsd } from "@/lib/format";
  * not be summed into an LP's committed total either.
  * ------------------------------------------------------------------------- */
 
-export type Lp = {
-  name: string;
+/** One LP's stake in one fund. */
+export type LpPosition = {
+  fundId: string;
   /** Contributions marked Approved on the balance sheet. */
   approved: number;
   /** Contributions still pending — excluded from approved capital. */
   pending: number;
   paidOut: number;
-  /** Funds this LP holds a position in, in sheet order. */
+  /** Fraction (0–1) of the fund's approved capital. */
+  share: number;
+  /**
+   * Pro-rata slice of the fund's current NAV. Null when the fund publishes no
+   * NAV to apportion — an unvalued position, not a worthless one.
+   */
+  currentValue: number | null;
+};
+
+export type Lp = {
+  name: string;
+  approved: number;
+  pending: number;
+  paidOut: number;
+  /** Funds this LP holds a position in, in fund-register order. */
   funds: string[];
+  /** Summed position values; null when no position could be valued. */
+  currentValue: number | null;
+  /** currentValue + paidOut − approved. Null while unvalued. */
+  net: number | null;
+};
+
+/** One fund's cap table, in fund-register order. */
+export type LpFundGroup = {
+  id: string;
+  name: string;
+  deploymentStatus: string;
+  /** Approved capital as summed from the balance-sheet rows below. */
+  approvedCapital: number;
+  pendingCapital: number;
+  paidOut: number;
+  /** Null when the fund register publishes no NAV for this fund. */
+  currentNav: number | null;
+  holders: (LpPosition & { name: string })[];
 };
 
 export type LpRoster = {
   ok: boolean;
   lps: Lp[];
+  funds: LpFundGroup[];
   totalApproved: number;
   totalPending: number;
   totalPaidOut: number;
+  /** Sum of valued positions; null when nothing could be valued. */
+  totalCurrentValue: number | null;
 };
 
 const EMPTY_ROSTER: LpRoster = {
   ok: false,
   lps: [],
+  funds: [],
   totalApproved: 0,
   totalPending: 0,
   totalPaidOut: 0,
+  totalCurrentValue: null,
 };
 
-/** One row per investor per fund, collapsed to one entry per person. */
-export async function getLpRoster(): Promise<LpRoster> {
-  const rows = await csvByGid(GID_BALANCE_SHEET);
-  if (!rows) return EMPTY_ROSTER;
+/**
+ * Split `total` across `weights` in whole cents, largest remainder first, so
+ * the parts add back to `total` exactly. Apportioning a NAV by naive
+ * multiplication leaves a stray cent between the column and its subtotal, and
+ * a cap table that does not tie out reads as a bug in the ledger.
+ */
+function apportion(total: number, weights: number[]): number[] {
+  const weightSum = weights.reduce((sum, w) => sum + w, 0);
+  if (weightSum <= 0) return weights.map(() => 0);
 
+  const totalCents = Math.round(total * 100);
+  const exact = weights.map((w) => (totalCents * w) / weightSum);
+  const cents = exact.map(Math.floor);
+  let remainder = totalCents - cents.reduce((sum, c) => sum + c, 0);
+
+  const byRemainder = exact
+    .map((value, index) => ({ index, frac: value - Math.floor(value) }))
+    .sort((a, b) => b.frac - a.frac);
+  for (const { index } of byRemainder) {
+    if (remainder <= 0) break;
+    cents[index] += 1;
+    remainder -= 1;
+  }
+  return cents.map((c) => c / 100);
+}
+
+type BalanceSheetEntry = {
+  fundId: string;
+  name: string;
+  approved: number;
+  pending: number;
+  paidOut: number;
+};
+
+/** Per-investor ledger rows, one per investor per fund. */
+function parseBalanceSheet(rows: string[][]): BalanceSheetEntry[] {
   // The tab opens with a title row, so find the header row by its columns.
   const headerIndex = rows.findIndex((row) =>
     row.some((cell) => normalizeHeader(cell) === "investor"),
   );
-  if (headerIndex === -1) return EMPTY_ROSTER;
+  if (headerIndex === -1) return [];
 
   const table = tableReader(rows.slice(headerIndex));
-  const byName = new Map<string, Lp>();
+  const entries: BalanceSheetEntry[] = [];
 
   for (const row of table.rows) {
     const name = table.value(row, "Investor");
     if (!name) continue;
-
     const contribution = parseNumber(table.value(row, "Contribution"));
     const isPending = /pending/i.test(table.value(row, "Status"));
-    const fund = table.value(row, "Fund");
+    entries.push({
+      fundId: table.value(row, "Fund"),
+      name,
+      approved: isPending ? 0 : contribution,
+      pending: isPending ? contribution : 0,
+      paidOut: parseNumber(table.value(row, "Paid Out")),
+    });
+  }
+  return entries;
+}
 
-    const lp =
-      byName.get(name) ??
-      { name, approved: 0, pending: 0, paidOut: 0, funds: [] };
-    if (isPending) lp.pending += contribution;
-    else lp.approved += contribution;
-    lp.paidOut += parseNumber(table.value(row, "Paid Out"));
-    if (fund && !lp.funds.includes(fund)) lp.funds.push(fund);
-    byName.set(name, lp);
+/**
+ * The published cap table: the per-investor ledger grouped both ways — by fund
+ * and by person — with each stake valued at its pro-rata slice of that fund's
+ * current NAV.
+ */
+export async function getLpRoster(): Promise<LpRoster> {
+  const [balanceRows, fundRows] = await Promise.all([
+    csvByGid(GID_BALANCE_SHEET),
+    csvByGid(GID_FUND_REGISTER),
+  ]);
+  if (!balanceRows) return EMPTY_ROSTER;
+
+  const entries = parseBalanceSheet(balanceRows);
+  if (entries.length === 0) return EMPTY_ROSTER;
+
+  const register = new Map(
+    (fundRows ? parseFunds(fundRows) : []).map((fund) => [
+      normalizeHeader(fund.id),
+      fund,
+    ]),
+  );
+  // Fund order follows the register so the page reads Fund 1 → Fund 3; funds
+  // that only exist on the balance sheet are appended in sheet order.
+  const fundOrder = [...new Set(entries.map((entry) => entry.fundId))].sort(
+    (a, b) => {
+      const rank = (id: string) => {
+        const index = [...register.keys()].indexOf(normalizeHeader(id));
+        return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+      };
+      return rank(a) - rank(b);
+    },
+  );
+
+  const funds: LpFundGroup[] = [];
+  for (const fundId of fundOrder) {
+    const fundEntries = entries.filter((entry) => entry.fundId === fundId);
+    // One investor can hold several rows in the same fund (a top-up).
+    const byName = new Map<string, BalanceSheetEntry>();
+    for (const entry of fundEntries) {
+      const held = byName.get(entry.name);
+      if (held) {
+        held.approved += entry.approved;
+        held.pending += entry.pending;
+        held.paidOut += entry.paidOut;
+      } else {
+        byName.set(entry.name, { ...entry });
+      }
+    }
+
+    const holdings = [...byName.values()].sort(
+      (a, b) => b.approved - a.approved || a.name.localeCompare(b.name),
+    );
+    const summary = register.get(normalizeHeader(fundId));
+    const approvedCapital = holdings.reduce((sum, h) => sum + h.approved, 0);
+    const currentNav = summary ? summary.currentNav : null;
+    const values =
+      currentNav === null
+        ? holdings.map(() => null)
+        : apportion(
+            currentNav,
+            holdings.map((h) => h.approved),
+          );
+
+    funds.push({
+      id: fundId,
+      name: summary?.name || fundId,
+      deploymentStatus: summary?.deploymentStatus ?? "",
+      approvedCapital,
+      pendingCapital: holdings.reduce((sum, h) => sum + h.pending, 0),
+      paidOut: holdings.reduce((sum, h) => sum + h.paidOut, 0),
+      currentNav,
+      holders: holdings.map((holding, index) => ({
+        name: holding.name,
+        fundId,
+        approved: holding.approved,
+        pending: holding.pending,
+        paidOut: holding.paidOut,
+        share: approvedCapital > 0 ? holding.approved / approvedCapital : 0,
+        currentValue: values[index],
+      })),
+    });
   }
 
-  const lps = [...byName.values()].sort(
-    (a, b) => b.approved - a.approved || a.name.localeCompare(b.name),
-  );
+  const byName = new Map<string, Lp>();
+  for (const fund of funds) {
+    for (const holder of fund.holders) {
+      const lp =
+        byName.get(holder.name) ??
+        {
+          name: holder.name,
+          approved: 0,
+          pending: 0,
+          paidOut: 0,
+          funds: [],
+          currentValue: null,
+          net: null,
+        };
+      lp.approved += holder.approved;
+      lp.pending += holder.pending;
+      lp.paidOut += holder.paidOut;
+      // A pending contribution is not yet a position, so it earns no fund tag —
+      // it is disclosed as pending instead.
+      if (holder.approved > 0 && !lp.funds.includes(fund.name)) {
+        lp.funds.push(fund.name);
+      }
+      if (holder.currentValue !== null) {
+        lp.currentValue = (lp.currentValue ?? 0) + holder.currentValue;
+      }
+      byName.set(holder.name, lp);
+    }
+  }
+
+  const lps = [...byName.values()]
+    .map((lp) => ({
+      ...lp,
+      net:
+        lp.currentValue === null
+          ? null
+          : lp.currentValue + lp.paidOut - lp.approved,
+    }))
+    .sort((a, b) => b.approved - a.approved || a.name.localeCompare(b.name));
+
   const total = (key: "approved" | "pending" | "paidOut") =>
     lps.reduce((sum, lp) => sum + lp[key], 0);
+  // Totalled from the fund NAVs rather than by re-adding the apportioned
+  // slices, so the column and its total come from the same authority.
+  const valued = funds.filter((fund) => fund.currentNav !== null);
 
   return {
     ok: lps.length > 0,
     lps,
+    funds,
     totalApproved: total("approved"),
     totalPending: total("pending"),
     totalPaidOut: total("paidOut"),
+    totalCurrentValue: valued.length
+      ? valued.reduce((sum, fund) => sum + (fund.currentNav ?? 0), 0)
+      : null,
   };
 }

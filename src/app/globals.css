@@ -162,6 +162,21 @@ a:hover {
   from { transform: scale(1); }
   to { transform: scale(1.06); }
 }
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.ticker-track {
+  animation: ticker 34s linear infinite;
+}
+.group:hover .ticker-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+}
 
 .reveal {
   opacity: 0;

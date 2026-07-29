@@ -2,17 +2,17 @@ import Image from "next/image";
 import Link from "next/link";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
-import { getFundData, formatUsd } from "@/lib/fund";
+import FundTicker from "@/components/FundTicker";
+import { getFundData } from "@/lib/fund";
 
 // Must stay aligned with the shared ledger cache.
 export const revalidate = 900;
 
 export default async function Home() {
-  // The hero sells the ambition; this carries the actual position. It reads
+  // The hero sells the ambition; the ticker carries the live position. It reads
   // from the live ledger so it can never drift from /fund, and it renders
   // nothing at all when the ledger is unreachable rather than guessing.
   const fund = await getFundData();
-  const down = fund.realizedPnl < 0;
 
   return (
     <>
@@ -71,31 +71,8 @@ export default async function Home() {
             </Link>
           </div>
 
-          {/* Live fund position — compact, echoes the fund hero, links to the
-              full breakdown. Single teaser (the highlight reel lives on /fund). */}
-          {fund.ok && (
-            <Link
-              href="/fund"
-              className="reveal reveal-4 group mt-7 inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 no-underline hover:no-underline"
-            >
-              <span
-                className={`inline-flex items-baseline gap-1.5 text-lg sm:text-xl tabular-nums ${
-                  down ? "text-red-600" : "text-emerald-700"
-                }`}
-              >
-                <span aria-hidden className="text-sm">
-                  {down ? "▼" : "▲"}
-                </span>
-                {formatUsd(Math.abs(fund.realizedPnl))}
-              </span>
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
-                {down ? "Loss (Due for a big win)" : "Gain"}
-              </span>
-              <span className="text-xs text-neutral-400 underline decoration-neutral-300 underline-offset-4 transition-colors group-hover:text-neutral-700 group-hover:decoration-neutral-500">
-                See the numbers →
-              </span>
-            </Link>
-          )}
+          {/* Live fund position, as a scrolling financial ticker. */}
+          {fund.ok && <FundTicker fund={fund} />}
         </section>
       </main>
       <SiteFooter />
