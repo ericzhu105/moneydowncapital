@@ -181,7 +181,7 @@ export default async function FundPage() {
 
             {/* Session accounting stays separate from the lifetime ledger. */}
             {latestSession && (
-              <div className="space-y-5">
+              <div id="highlights" className="space-y-5 scroll-mt-24">
                 <SessionSnapshot session={latestSession} />
                 <video
                   controls

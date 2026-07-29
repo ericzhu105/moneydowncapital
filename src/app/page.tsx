@@ -71,6 +71,23 @@ export default async function Home() {
             </Link>
           </div>
 
+          {/* Jump straight to the session highlight reel on the fund page. */}
+          <div className="reveal reveal-4 mt-5 flex justify-center">
+            <Link
+              href="/fund#highlights"
+              className="group inline-flex items-center gap-2.5 text-sm text-neutral-700 no-underline hover:no-underline"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-400 transition-colors group-hover:border-neutral-700">
+                <span className="ml-0.5 text-[10px]" aria-hidden>
+                  ▶
+                </span>
+              </span>
+              <span className="underline decoration-neutral-300 underline-offset-4 transition-colors group-hover:text-neutral-950 group-hover:decoration-neutral-500">
+                View highlight video
+              </span>
+            </Link>
+          </div>
+
           {/* Where the fund actually stands — stated plainly, not buried. */}
           {fund.ok && (
             <Link
