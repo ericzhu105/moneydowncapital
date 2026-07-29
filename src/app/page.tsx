@@ -2,8 +2,18 @@ import Image from "next/image";
 import Link from "next/link";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
+import { getFundData, formatUsd } from "@/lib/fund";
 
-export default function Home() {
+// Must stay aligned with the shared ledger cache.
+export const revalidate = 900;
+
+export default async function Home() {
+  // The hero sells the ambition; this carries the actual position. It reads
+  // from the live ledger so it can never drift from /fund, and it renders
+  // nothing at all when the ledger is unreachable rather than guessing.
+  const fund = await getFundData();
+  const down = fund.realizedPnl < 0;
+
   return (
     <>
       <Masthead />
@@ -60,6 +70,28 @@ export default function Home() {
               <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
             </Link>
           </div>
+
+          {/* Where the fund actually stands — stated plainly, not buried. */}
+          {fund.ok && (
+            <Link
+              href="/fund"
+              className="reveal reveal-4 group mt-6 mb-2 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm text-neutral-500 no-underline hover:no-underline"
+            >
+              <span className={down ? "text-red-700" : "text-emerald-700"}>
+                {`${down ? "Down" : "Up"} ${formatUsd(
+                  Math.abs(fund.realizedPnl),
+                )} to date`}
+              </span>
+              <span>
+                {`${formatUsd(fund.currentNav)} NAV on ${formatUsd(
+                  fund.approvedCapital,
+                )} approved capital`}
+              </span>
+              <span className="underline underline-offset-2 decoration-neutral-300 group-hover:decoration-neutral-500">
+                See the numbers
+              </span>
+            </Link>
+          )}
         </section>
       </main>
       <SiteFooter />

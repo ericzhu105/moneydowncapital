@@ -90,24 +90,26 @@ export default async function FundPage() {
         <h2 className="reveal text-2xl sm:text-3xl text-center mt-16 mb-6">
           The Fund
         </h2>
-        <div className="reveal reveal-2 mb-16 flex flex-col items-center gap-2.5 text-center">
-          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-neutral-400">
+        {/* One meta strip: state of the data and the control that refreshes it,
+            on a single line rather than three stacked centred blocks. */}
+        <div className="reveal reveal-2 mb-12 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs text-neutral-400">
+          <span
+            className={`inline-flex items-center gap-1.5 ${
+              data.ok ? "text-neutral-500" : "text-amber-700"
+            }`}
+          >
             <span
-              className={`inline-flex items-center gap-1.5 ${
-                data.ok ? "text-neutral-500" : "text-amber-700"
+              aria-hidden
+              className={`inline-block h-1.5 w-1.5 rounded-full ${
+                data.ok ? "bg-emerald-600" : "bg-amber-500"
               }`}
-            >
-              <span
-                aria-hidden
-                className={`inline-block h-1.5 w-1.5 rounded-full ${
-                  data.ok ? "bg-emerald-600" : "bg-amber-500"
-                }`}
-              />
-              {data.ok ? `Updated ${asOf}` : "Showing last-known data"}
-            </span>
-            <span className="text-neutral-300">·</span>
-            <span>Refreshes {LIVE_DATA_REFRESH_LABEL}</span>
-          </div>
+            />
+            {data.ok ? `Updated ${asOf}` : "Showing last-known data"}
+          </span>
+          <span aria-hidden className="text-neutral-300">
+            ·
+          </span>
+          <span>{`Refreshes ${LIVE_DATA_REFRESH_LABEL}`}</span>
           <DataRefreshButton />
         </div>
 
@@ -154,6 +156,7 @@ export default async function FundPage() {
                   <Tile
                     label="Combined Session Peaks"
                     value={formatUsd(peakSum)}
+                    note="Peaks from separate sessions — not simultaneous NAV"
                   />
                 ) : (
                   <Tile
@@ -172,13 +175,6 @@ export default async function FundPage() {
                   value={formatUsd(data.dividendsPaid)}
                 />
               </div>
-              {peakSum > 0 && (
-                <p className="mt-3 text-center text-xs text-neutral-500">
-                  Sum of each session&rsquo;s documented Peak NAV. Session peaks
-                  occurred at different times and are not simultaneous portfolio
-                  NAV.
-                </p>
-              )}
             </section>
 
             <FundOverview funds={data.funds} reportsByTitle={reportsByTitle} />
@@ -343,14 +339,21 @@ export default async function FundPage() {
   );
 }
 
+/**
+ * Label above, figure below, and — when a number needs qualifying — the caveat
+ * inside the tile it belongs to rather than as a page-wide footnote. Left-set
+ * so the three parts stack as one column and match the statement tables.
+ */
 function Tile({
   label,
   value,
   tone,
+  note,
 }: {
   label: string;
   value: string;
   tone?: "gain" | "loss" | "pending";
+  note?: string;
 }) {
   const valueColor =
     tone === "gain"
@@ -361,13 +364,20 @@ function Tile({
           ? "text-amber-700"
           : "";
   return (
-    <div className="flex flex-col items-center bg-[#f8f7f4] px-4 py-6 sm:py-7 text-center">
-      <div className="flex min-h-[2.4em] items-center text-[11px] uppercase tracking-[0.12em] leading-tight text-neutral-400">
+    <div className="flex flex-col bg-[#f8f7f4] px-5 py-5 sm:py-6">
+      {/* Reserved label height keeps the figures on a shared baseline even when
+          one label wraps to a second line. */}
+      <div className="text-[11px] uppercase tracking-[0.12em] leading-tight text-neutral-400 sm:min-h-[2.4em]">
         {label}
       </div>
       <div className={`mt-2 text-2xl sm:text-[1.7rem] tabular-nums ${valueColor}`}>
         {value}
       </div>
+      {note && (
+        <div className="mt-2 text-[11px] leading-snug text-neutral-500">
+          {note}
+        </div>
+      )}
     </div>
   );
 }
