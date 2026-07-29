@@ -130,7 +130,7 @@ export default async function FundPage() {
                       : "bg-red-100 text-red-700"
                   }`}
                 >
-                  {data.realizedPnl >= 0 ? "Gain" : "Loss"}
+                  {data.realizedPnl >= 0 ? "Gain" : "Loss (Due for a big win)"}
                 </span>
               </div>
               <div
@@ -349,11 +349,14 @@ function Tile({
   value,
   tone,
   note,
+  dense,
 }: {
   label: string;
   value: string;
   tone?: "gain" | "loss" | "pending";
   note?: string;
+  /** Smaller figure + tighter padding, for rows of five or more. */
+  dense?: boolean;
 }) {
   const valueColor =
     tone === "gain"
@@ -364,13 +367,23 @@ function Tile({
           ? "text-amber-700"
           : "";
   return (
-    <div className="flex flex-col bg-[#f8f7f4] px-5 py-5 sm:py-6">
+    <div
+      className={`flex flex-col bg-[#f8f7f4] ${
+        dense ? "px-4 py-4 sm:py-5" : "px-5 py-5 sm:py-6"
+      }`}
+    >
       {/* Reserved label height keeps the figures on a shared baseline even when
           one label wraps to a second line. */}
       <div className="text-[11px] uppercase tracking-[0.12em] leading-tight text-neutral-400 sm:min-h-[2.4em]">
         {label}
       </div>
-      <div className={`mt-2 text-2xl sm:text-[1.7rem] tabular-nums ${valueColor}`}>
+      {/* A figure never breaks across lines — a lone "−" above its amount reads
+          as a different number. */}
+      <div
+        className={`mt-2 whitespace-nowrap tabular-nums ${valueColor} ${
+          dense ? "text-lg sm:text-xl" : "text-2xl sm:text-[1.7rem]"
+        }`}
+      >
         {value}
       </div>
       {note && (
@@ -447,8 +460,6 @@ function SessionSnapshot({ session }: { session: TimelineSession }) {
     session.opening && session.opening !== 0
       ? (session.pnl / session.opening) * 100
       : null;
-  const pnlTone =
-    session.pnl >= 0 ? "text-emerald-700" : "text-red-600";
 
   return (
     <section className="reveal reveal-3">
@@ -477,40 +488,42 @@ function SessionSnapshot({ session }: { session: TimelineSession }) {
           </Link>
         )}
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-px overflow-hidden rounded-lg border border-neutral-200 bg-neutral-200">
+      {/* Five tiles over two mobile columns leaves an orphan cell, so the last
+          one spans the width rather than exposing an empty gap block. */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-px overflow-hidden rounded-lg border border-neutral-200 bg-neutral-200 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
         <Tile
+          dense
           label="Opening Bankroll"
           value={session.opening == null ? "—" : formatUsd(session.opening)}
         />
         <Tile
+          dense
           label="Closing Bankroll"
           value={session.closing == null ? "—" : formatUsd(session.closing)}
         />
         <Tile
+          dense
           label="Peak NAV"
           value={session.peakNav == null ? "—" : formatUsd(session.peakNav)}
         />
-        <div className="bg-[#f8f7f4] p-4 text-center sm:p-5">
-          <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-400">
-            Session P&amp;L
-          </div>
-          <div className={`mt-1.5 text-xl tabular-nums sm:text-2xl ${pnlTone}`}>
-            {session.pnl >= 0 ? "+" : "−"}
-            {formatUsd(Math.abs(session.pnl))}
-          </div>
-        </div>
-        <div className="bg-[#f8f7f4] p-4 text-center sm:p-5">
-          <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-400">
-            Session Return
-          </div>
-          <div className={`mt-1.5 text-xl tabular-nums sm:text-2xl ${pnlTone}`}>
-            {returnPct == null
+        <Tile
+          dense
+          label="Session P&L"
+          value={`${session.pnl >= 0 ? "+" : "−"}${formatUsd(
+            Math.abs(session.pnl),
+          )}`}
+          tone={session.pnl >= 0 ? "gain" : "loss"}
+        />
+        <Tile
+          dense
+          label="Session Return"
+          value={
+            returnPct == null
               ? "—"
-              : `${returnPct >= 0 ? "+" : "−"}${Math.abs(returnPct).toFixed(
-                  2,
-                )}%`}
-          </div>
-        </div>
+              : `${returnPct >= 0 ? "+" : "−"}${Math.abs(returnPct).toFixed(2)}%`
+          }
+          tone={session.pnl >= 0 ? "gain" : "loss"}
+        />
       </div>
       <p className="mt-3 text-xs leading-relaxed text-neutral-500">
         Formula: closing session bankroll − opening session bankroll. Overtime
