@@ -17,7 +17,7 @@ export default function Home() {
             <span className="rounded-full bg-neutral-900 text-white px-2 py-0.5 text-[10px] uppercase tracking-wide">
               New
             </span>
-            <span className="text-neutral-600">Our 2026 slot &amp; table-game strategies</span>
+            <span className="text-neutral-600">Our 2026 investing strategies</span>
             <span aria-hidden className="text-neutral-500 transition-transform group-hover:translate-x-0.5">
               →
             </span>
@@ -28,7 +28,7 @@ export default function Home() {
               is made by the <em className="italic">bold</em>.
             </span>
           </h2>
-          <p className="reveal reveal-3 mx-auto mt-4 max-w-xl text-base sm:text-lg text-neutral-600">
+          <p className="reveal reveal-3 mx-auto mt-5 max-w-sm text-lg sm:text-xl leading-snug text-neutral-500 text-balance">
             We pool partner capital and run it up on slots, blackjack, and
             baccarat.
           </p>
