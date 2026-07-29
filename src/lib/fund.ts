@@ -10,6 +10,8 @@ const SHEET_ID =
 const GID_METRICS = 1001;
 const GID_FUND_REGISTER = 2127894963;
 const GID_FUND_SESSIONS = 635670035;
+const MAX_CSV_LENGTH = 1_000_000;
+const UPSTREAM_TIMEOUT_MS = 10_000;
 // Bump when the published aggregate schema changes so a deployment does not
 // reuse a still-valid cache entry that predates a newly added column or metric.
 const EXPORT_SCHEMA_VERSION = "peak-nav-v1";
@@ -136,13 +138,19 @@ function tableReader(rows: string[][]) {
 async function fetchCsv(url: string): Promise<string[][] | null> {
   try {
     const res = await fetch(url, {
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       next: {
         revalidate: LIVE_DATA_REVALIDATE_SECONDS,
         tags: ["fund-ledger"],
       },
     });
     if (!res.ok) return null;
+    const contentLength = Number(res.headers.get("content-length") ?? 0);
+    if (Number.isFinite(contentLength) && contentLength > MAX_CSV_LENGTH) {
+      return null;
+    }
     const text = await res.text();
+    if (text.length > MAX_CSV_LENGTH) return null;
     if (text.startsWith("/*O_o*/") || text.includes("google.visualization.Query")) {
       return null;
     }

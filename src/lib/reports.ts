@@ -2,14 +2,19 @@
 // tree. The root may contain nested folders; documents added anywhere below it
 // are discovered automatically on the next shared 15-minute refresh.
 
+import "server-only";
+
 import { unstable_cache } from "next/cache";
 import { LIVE_DATA_REVALIDATE_SECONDS } from "@/lib/live-data";
+import { sanitizeDocHtml } from "@/lib/sanitize-report-html";
 
 const ROOT_FOLDER_ID =
   process.env.FUND_DRIVE_FOLDER_ID ?? "16akZ3cvOXPvEMs12OS_y2ahdFU_JSfc0";
 // The balance-sheet spreadsheet lives in the same folder; it is not a report.
 const SHEET_ID = "1rnh-KuYJvnVcRQYQ9sgKwHJ9M8zLK2C-QwxABRy7mn8";
 const MAX_FOLDER_DEPTH = 4;
+const MAX_UPSTREAM_TEXT_LENGTH = 5_000_000;
+const UPSTREAM_TIMEOUT_MS = 10_000;
 const DEFAULT_REPORT_YEAR = Number(process.env.FUND_REPORT_YEAR ?? "2026");
 
 export type ReportMetric = { label: string; value: string };
@@ -35,13 +40,22 @@ function decodeEntities(s: string): string {
 async function fetchText(url: string): Promise<string | null> {
   try {
     const res = await fetch(url, {
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       next: {
         revalidate: LIVE_DATA_REVALIDATE_SECONDS,
         tags: ["fund-reports"],
       },
     });
     if (!res.ok) return null;
-    return await res.text();
+    const contentLength = Number(res.headers.get("content-length") ?? 0);
+    if (
+      Number.isFinite(contentLength) &&
+      contentLength > MAX_UPSTREAM_TEXT_LENGTH
+    ) {
+      return null;
+    }
+    const text = await res.text();
+    return text.length <= MAX_UPSTREAM_TEXT_LENGTH ? text : null;
   } catch {
     return null;
   }
@@ -317,86 +331,6 @@ export type FullReport = {
   learnings: string | null;
 };
 
-/** Wrap signed money/percent figures so they can be color-coded in the report:
- *  gains green, losses red. Unsigned dollar values stay neutral (capital). */
-function colorizeFigures(html: string): string {
-  // Losses first — parenthesised or minus-signed dollars, and negative percents.
-  html = html.replace(
-    /(\(\$[\d,]+(?:\.\d{2})?\)|[−-]\s?\$[\d,]+(?:\.\d{2})?|[−-]\s?[\d,]+(?:\.\d{1,2})?%)/g,
-    '<span class="fig-neg">$1</span>',
-  );
-  // Gains — plus-signed dollars and percents.
-  html = html.replace(
-    /(\+\s?\$[\d,]+(?:\.\d{2})?|\+\s?[\d,]+(?:\.\d{1,2})?%)/g,
-    '<span class="fig-pos">$1</span>',
-  );
-  return html;
-}
-
-/**
- * Google Docs exports carry emphasis as CSS classes, not markup — so stripping
- * classes would flatten every bold lead-in ("Performance drivers", "Risk
- * management") into ordinary body text and the memo reads as one undivided
- * block. Read the export's own stylesheet, work out which classes are bold or
- * italic, and promote those spans to <strong>/<em> before the attributes go.
- */
-function preserveEmphasis(body: string, source: string): string {
-  const style = source.match(/<style[^>]*>([\s\S]*?)<\/style>/i)?.[1] ?? "";
-  const bold = new Set<string>();
-  const italic = new Set<string>();
-  const ruleRe = /\.([A-Za-z0-9_-]+)\s*\{([^}]*)\}/g;
-  let rule: RegExpExecArray | null;
-  while ((rule = ruleRe.exec(style))) {
-    const body = rule[2];
-    if (/font-weight\s*:\s*(?:700|800|900|bold)/i.test(body)) bold.add(rule[1]);
-    if (/font-style\s*:\s*italic/i.test(body)) italic.add(rule[1]);
-  }
-  if (bold.size === 0 && italic.size === 0) return body;
-
-  // Only spans are rewritten; block elements keep their own semantics.
-  return body.replace(
-    /<span class="([^"]*)">([\s\S]*?)<\/span>/g,
-    (whole, classes: string, inner: string) => {
-      const names = classes.split(/\s+/).filter(Boolean);
-      const isBold = names.some((n) => bold.has(n));
-      const isItalic = names.some((n) => italic.has(n));
-      if (!isBold && !isItalic) return whole;
-      let out = inner;
-      if (isItalic) out = `<em>${out}</em>`;
-      if (isBold) out = `<strong>${out}</strong>`;
-      return `<span>${out}</span>`;
-    },
-  );
-}
-
-/**
- * Strip a Google Doc HTML export down to safe, self-styled semantic markup and
- * color-code signed figures. Removes <style>/<script>, event handlers, and all
- * class/id/style/dir/lang attributes. Unsupported audit claims are normalized
- * to the accurate "Management-Reported" label used by the site.
- */
-function sanitizeDocHtml(html: string): string {
-  const m = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-  let s = preserveEmphasis(m ? m[1] : html, html);
-  s = s.replace(/<style[\s\S]*?<\/style>/gi, "");
-  s = s.replace(/<script[\s\S]*?<\/script>/gi, "");
-  s = s.replace(/\son[a-z]+\s*=\s*"[^"]*"/gi, "");
-  s = s.replace(/\son[a-z]+\s*=\s*'[^']*'/gi, "");
-  s = s.replace(/\s(?:class|id|style|dir|lang)\s*=\s*"[^"]*"/gi, "");
-  s = s.replace(/\s(?:class|id|style|dir|lang)\s*=\s*'[^']*'/gi, "");
-  s = s.replace(/href\s*=\s*"javascript:[^"]*"/gi, 'href="#"');
-  s = s.replace(
-    /Status:\s*Audited(?:\s*(?:&|&amp;)\s*Verified)?/gi,
-    "Status: Management-Reported",
-  );
-  s = s.replace(
-    /This management report is an Audited summary/gi,
-    "This management report is a management-prepared summary",
-  );
-
-  return colorizeFigures(s.trim());
-}
-
 /**
  * Lift the doc's "Operational observations" block (its heading + the paragraph
  * that follows) out of the statement body. It reads as what management learned
@@ -478,6 +412,7 @@ const getCachedReport = unstable_cache(
 );
 
 export function getReport(id: string): Promise<FullReport | null> {
+  if (!/^[A-Za-z0-9_-]{20,128}$/.test(id)) return Promise.resolve(null);
   return getCachedReport(id);
 }
 

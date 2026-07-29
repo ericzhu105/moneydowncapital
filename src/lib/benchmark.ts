@@ -2,7 +2,11 @@
 // (no key, no credentials) so the benchmark comparison is authentic. Same ISR
 // model as the rest of the fund data — cached ~3x/day, nothing persisted.
 
+import "server-only";
+
 const REVALIDATE_SECONDS = 60 * 60 * 8;
+const MAX_CSV_LENGTH = 2_000_000;
+const UPSTREAM_TIMEOUT_MS = 10_000;
 
 export type BenchPoint = { t: number; ret: number }; // t in [0,1], ret in %
 export type Benchmark = {
@@ -36,10 +40,18 @@ export async function getSp500Benchmark(
   try {
     const res = await fetch(
       "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500",
-      { next: { revalidate: REVALIDATE_SECONDS } },
+      {
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+        next: { revalidate: REVALIDATE_SECONDS },
+      },
     );
     if (!res.ok) return FALLBACK;
+    const contentLength = Number(res.headers.get("content-length") ?? 0);
+    if (Number.isFinite(contentLength) && contentLength > MAX_CSV_LENGTH) {
+      return FALLBACK;
+    }
     const text = await res.text();
+    if (text.length > MAX_CSV_LENGTH) return FALLBACK;
 
     // CSV: "observation_date,SP500\n2026-07-27,7413.18" (missing days marked ".")
     const rows: { date: string; close: number }[] = [];
