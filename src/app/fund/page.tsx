@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Masthead from "@/components/Masthead";
+import HashScroll from "@/components/HashScroll";
+import { videoForSession } from "@/lib/session-video";
 import SiteFooter from "@/components/SiteFooter";
 import ChartTabs from "@/components/ChartTabs";
 import DataRefreshButton from "@/components/DataRefreshButton";
@@ -86,6 +88,7 @@ export default async function FundPage() {
   return (
     <>
       <Masthead />
+      <HashScroll />
       <main className="max-w-3xl mx-auto px-6">
         <h2 className="reveal text-2xl sm:text-3xl text-center mt-16 mb-6">
           The Fund
@@ -183,15 +186,20 @@ export default async function FundPage() {
             {latestSession && (
               <div id="highlights" className="space-y-5 scroll-mt-24">
                 <SessionSnapshot session={latestSession} />
-                <video
-                  controls
-                  preload="metadata"
-                  playsInline
-                  className="reveal reveal-3 w-full rounded-lg border border-neutral-200 bg-black"
-                >
-                  <source src="/investing-highlight.mp4" type="video/mp4" />
-                  Your browser does not support the video tag.
-                </video>
+                {videoForSession(latestSession.name) && (
+                  <video
+                    controls
+                    preload="metadata"
+                    playsInline
+                    className="reveal reveal-3 w-full rounded-lg border border-neutral-200 bg-black"
+                  >
+                    <source
+                      src={videoForSession(latestSession.name)!}
+                      type="video/mp4"
+                    />
+                    Your browser does not support the video tag.
+                  </video>
+                )}
               </div>
             )}
 

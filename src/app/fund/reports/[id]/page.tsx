@@ -5,12 +5,10 @@ import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
 import { getReport } from "@/lib/reports";
 import { formatSessionName } from "@/lib/session-label";
+import { videoForSession } from "@/lib/session-video";
 
 // Must stay aligned with the shared Drive data cache.
 export const revalidate = 900;
-
-// Investing highlight reel shown on the session report.
-const HIGHLIGHT_VIDEO = "/investing-highlight.mp4";
 
 export async function generateMetadata({
   params,
@@ -41,7 +39,7 @@ export default async function ReportPage({
   const closing = metric("Closing NAV");
   const netPnl = metric("Net P&L");
   const ret = metric("Return");
-  const video = HIGHLIGHT_VIDEO;
+  const video = videoForSession(report.title);
   const isLoss = Boolean(netPnl && /(?:−|-|\()/.test(netPnl));
 
   return (

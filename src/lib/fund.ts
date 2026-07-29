@@ -296,11 +296,6 @@ export async function getFundData(): Promise<FundData> {
   };
 }
 
-export function formatUsd(n: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(n);
-}
+// Re-exported so existing `import { formatUsd } from "@/lib/fund"` keeps working
+// while the implementation lives in one client-safe place.
+export { formatUsd } from "@/lib/format";

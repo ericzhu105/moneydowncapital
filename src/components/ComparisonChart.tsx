@@ -2,12 +2,9 @@
 
 import { useRef, useState } from "react";
 import type { BenchPoint } from "@/lib/benchmark";
+import { signedPct as pct } from "@/lib/format";
 
 type Pt = { t: number; ret: number };
-
-function pct(n: number): string {
-  return `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}%`;
-}
 
 /** Linear-interpolate a normalized series' return at position t ∈ [0,1]. */
 function interp(series: Pt[], t: number): number {

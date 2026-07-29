@@ -6,19 +6,9 @@ import ComparisonChart from "@/components/ComparisonChart";
 import SessionChart from "@/components/SessionChart";
 import type { TimelineSession } from "@/lib/reports";
 import type { Benchmark } from "@/lib/benchmark";
+import { formatUsd, signedPct } from "@/lib/format";
 
 type Pt = { t: number; ret: number };
-
-function usd(n: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(n);
-}
-const signedPct = (n: number) =>
-  `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}%`;
 
 export default function ChartTabs({
   timeline,
@@ -171,10 +161,10 @@ function TimelineTable({ timeline }: { timeline: TimelineSession[] }) {
                 }`}
               >
                 {s.pnl >= 0 ? "+" : "−"}
-                {usd(Math.abs(s.pnl))}
+                {formatUsd(Math.abs(s.pnl))}
               </td>
               <td className="py-2 text-right tabular-nums text-neutral-600">
-                {s.closing != null ? usd(s.closing) : "—"}
+                {s.closing != null ? formatUsd(s.closing) : "—"}
               </td>
               <td className="py-2 text-right">
                 {s.reportUrl ? (

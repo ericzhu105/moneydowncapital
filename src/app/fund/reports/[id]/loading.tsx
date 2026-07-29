@@ -1,14 +1,6 @@
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
-
-function Block({ className = "" }: { className?: string }) {
-  return (
-    <div
-      className={`animate-pulse rounded-lg bg-[#efece4] ${className}`}
-      aria-hidden
-    />
-  );
-}
+import { Block } from "@/components/Skeleton";
 
 export default function ReportLoading() {
   return (

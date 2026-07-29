@@ -1,14 +1,6 @@
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
-
-function Block({ className = "" }: { className?: string }) {
-  return (
-    <div
-      className={`animate-pulse rounded-lg bg-[#efece4] ${className}`}
-      aria-hidden
-    />
-  );
-}
+import { Block } from "@/components/Skeleton";
 
 export default function FundLoading() {
   return (
@@ -18,7 +10,7 @@ export default function FundLoading() {
         <div
           role="status"
           aria-label="Loading fund data"
-          className="mt-16 space-y-20"
+          className="mt-16 space-y-14"
         >
           <div className="flex flex-col items-center gap-3">
             <Block className="h-6 w-40" />
@@ -31,11 +23,11 @@ export default function FundLoading() {
             <Block className="h-4 w-48" />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-neutral-200 border border-neutral-200">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="bg-[#f8f7f4] p-4 sm:p-5">
-                <Block className="h-3 w-16 mx-auto" />
-                <Block className="mt-2 h-6 w-20 mx-auto" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-neutral-200 border border-neutral-200">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="flex flex-col items-center bg-[#f8f7f4] px-4 py-6 sm:py-7">
+                <Block className="h-3 w-24" />
+                <Block className="mt-2 h-6 w-24" />
               </div>
             ))}
           </div>

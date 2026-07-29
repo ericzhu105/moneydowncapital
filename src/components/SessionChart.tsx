@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { TimelineSession } from "@/lib/reports";
+import { formatUsd } from "@/lib/format";
 
 // Sessions are self-contained — each opens and closes its own bankroll — so this
 // plots session P&L against a $0 baseline rather than a running NAV. The wash
@@ -16,15 +17,6 @@ const MAX_W = 720;
 const MIN_W = 320;
 const H = 300;
 const PAD = { top: 30, right: 22, bottom: 40, left: 58 };
-
-function usd(n: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(n);
-}
 
 /** Signed, compact axis/label money: +$338, −$9.5K. */
 function compact(n: number, signed = false): string {
@@ -254,13 +246,13 @@ export default function SessionChart({
             )}
             <div className="tabular-nums">
               {active.pnl >= 0 ? "+" : "−"}
-              {usd(Math.abs(active.pnl))}
+              {formatUsd(Math.abs(active.pnl))}
               {activeReturn != null &&
                 ` · ${activeReturn >= 0 ? "+" : "−"}${Math.abs(activeReturn).toFixed(1)}%`}
             </div>
             <div className="text-neutral-300 tabular-nums">
-              {active.opening != null ? usd(active.opening) : "—"} →{" "}
-              {active.closing != null ? usd(active.closing) : "—"}
+              {active.opening != null ? formatUsd(active.opening) : "—"} →{" "}
+              {active.closing != null ? formatUsd(active.closing) : "—"}
             </div>
           </div>
         )}

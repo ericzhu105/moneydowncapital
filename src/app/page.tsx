@@ -71,16 +71,22 @@ export default async function Home() {
             </Link>
           </div>
 
-          {/* Jump straight to the session highlight reel on the fund page. */}
+          {/* Jump straight to the session highlight reel on the fund page.
+              Plain anchor (not next/link) so the browser scrolls to #highlights
+              natively after a full navigation. */}
           <div className="reveal reveal-4 mt-5 flex justify-center">
-            <Link
+            <a
               href="/fund#highlights"
-              className="group text-sm text-neutral-600 no-underline hover:no-underline hover:text-neutral-900 transition-colors"
+              className="group inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-sm text-neutral-600 no-underline hover:no-underline hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
             >
-              <span className="underline decoration-neutral-300 underline-offset-4 group-hover:decoration-neutral-500">
-                View highlight video
+              <span
+                aria-hidden
+                className="grid h-6 w-6 place-items-center rounded-full border border-neutral-400 text-[9px] leading-none transition-colors group-hover:border-neutral-900 group-hover:bg-neutral-900 group-hover:text-white"
+              >
+                ▶
               </span>
-            </Link>
+              Watch the highlight reel
+            </a>
           </div>
 
           {/* Where the fund actually stands — stated plainly, not buried. */}
