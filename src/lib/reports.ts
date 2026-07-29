@@ -481,27 +481,6 @@ export function getReport(id: string): Promise<FullReport | null> {
   return getCachedReport(id);
 }
 
-/** Parse a metric string like "+$338.00" / "($50)" / "-12.3%" into a number. */
-function numFromMetric(s: string | undefined): number | null {
-  if (!s) return null;
-  const negative = /^\(.*\)$/.test(s.trim()) || /[−-]/.test(s);
-  const n = parseFloat(s.replace(/[^0-9.]/g, ""));
-  if (Number.isNaN(n)) return null;
-  return negative ? -n : n;
-}
-
-/** Total of every session memo's Peak NAV — the combined all-time high across
- *  sessions. Reads the "Peak" metric extracted from each memo; sessions whose
- *  memo has no readable Peak NAV contribute nothing. */
-export function sumSessionPeaks(reports: Report[]): number {
-  return reports.reduce((total, report) => {
-    const peak = numFromMetric(
-      report.metrics.find((m) => m.label === "Peak")?.value,
-    );
-    return total + (peak ?? 0);
-  }, 0);
-}
-
 export type TimelineSession = {
   id: string;
   name?: string;
@@ -515,37 +494,3 @@ export type TimelineSession = {
   /** Ledger-reported session status (e.g. "Complete", "In Progress"). */
   status?: string;
 };
-
-/**
- * Session-only timeline, derived entirely from the P&L docs and ordered oldest
- * → newest. It is intentionally not aggregated into the lifetime balance-sheet
- * P&L. Dropping a report into any nested Drive folder extends this list.
- */
-export async function getSessionTimeline(): Promise<TimelineSession[]> {
-  const reports = await getReports();
-  return reports
-    .map((r): TimelineSession => {
-      const value = (label: string) =>
-        r.metrics.find((m) => m.label === label)?.value;
-      const opening = numFromMetric(value("Opening"));
-      const closing = numFromMetric(value("Closing NAV"));
-      const peakNav = numFromMetric(value("Peak"));
-      const pnlRaw = numFromMetric(value("Net P&L"));
-      const pnl =
-        pnlRaw ??
-        (closing != null && opening != null ? closing - opening : 0);
-      return {
-        id: r.id,
-        name: r.title,
-        date: r.label,
-        sortKey: r.sortKey,
-        opening,
-        closing,
-        peakNav,
-        pnl,
-        reportUrl: r.url,
-      };
-    })
-    .filter((s) => s.closing != null || s.pnl !== 0)
-    .sort((a, b) => a.sortKey - b.sortKey); // oldest first for charting
-}

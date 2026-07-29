@@ -15,7 +15,7 @@ import {
   type TimelineSession,
 } from "@/lib/reports";
 import { getSp500Benchmark } from "@/lib/benchmark";
-import { formatSessionName } from "@/lib/session-label";
+import { formatSessionName, sessionOnly } from "@/lib/session-label";
 import { LIVE_DATA_REFRESH_LABEL } from "@/lib/live-data";
 
 // Must be a statically analyzable literal in Next 16.
@@ -482,9 +482,7 @@ function SessionSnapshot({ session }: { session: TimelineSession }) {
             href={session.reportUrl}
             className="text-sm text-neutral-500 no-underline hover:text-neutral-900"
           >
-            {`View ${
-              session.name ? formatSessionName(session.name) : session.date
-            } memo →`}
+            View memo →
           </Link>
         )}
       </div>
@@ -525,10 +523,6 @@ function SessionSnapshot({ session }: { session: TimelineSession }) {
           tone={session.pnl >= 0 ? "gain" : "loss"}
         />
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-neutral-500">
-        Formula: closing session bankroll − opening session bankroll. Overtime
-        P&amp;L is aggregated separately across the Fund Sessions tab.
-      </p>
     </section>
   );
 }
@@ -540,6 +534,12 @@ function FundOverview({
   funds: FundSummary[];
   reportsByTitle: Map<string, Report>;
 }) {
+  // "Available to Deploy" only diverges from NAV while capital is actually out
+  // in a session. When every row repeats its NAV, the column is noise — drop it
+  // and let the Capital Available tile above carry the total.
+  const showAvailable = funds.some(
+    (fund) => Math.abs(fund.availableToDeploy - fund.currentNav) > 0.005,
+  );
   return (
     <section className="reveal reveal-3">
       <SectionHead
@@ -553,13 +553,27 @@ function FundOverview({
           <table className="w-full min-w-[680px] text-sm">
             <thead className="bg-[#efece4] text-left text-neutral-600">
               <tr>
-                <th className="px-3 py-2.5 font-normal">Fund</th>
-                <th className="px-3 py-2.5 font-normal">Deployment</th>
-                <th className="px-3 py-2.5 text-right font-normal">Approved</th>
-                <th className="px-3 py-2.5 text-right font-normal">Current NAV</th>
-                <th className="px-3 py-2.5 text-right font-normal">Available</th>
-                <th className="px-3 py-2.5 text-right font-normal">P&amp;L</th>
-                <th className="px-3 py-2.5 font-normal">Latest Session</th>
+                <th className="whitespace-nowrap px-3 py-3 font-normal">Fund</th>
+                <th className="whitespace-nowrap px-3 py-3 font-normal">
+                  Deployment
+                </th>
+                <th className="whitespace-nowrap px-3 py-3 text-right font-normal">
+                  Approved
+                </th>
+                <th className="whitespace-nowrap px-3 py-3 text-right font-normal">
+                  Current NAV
+                </th>
+                {showAvailable && (
+                  <th className="whitespace-nowrap px-3 py-3 text-right font-normal">
+                    Available
+                  </th>
+                )}
+                <th className="whitespace-nowrap px-3 py-3 text-right font-normal">
+                  P&amp;L
+                </th>
+                <th className="whitespace-nowrap px-3 py-3 font-normal">
+                  Latest Session
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -569,29 +583,33 @@ function FundOverview({
                 );
                 return (
                   <tr key={fund.id} className="border-t border-neutral-200">
-                    <td className="px-3 py-2.5">
-                      <div>{fund.name || fund.id}</div>
+                    <td className="px-3 py-3">
+                      <div className="whitespace-nowrap">
+                        {fund.name || fund.id}
+                      </div>
                       {fund.pendingCapital > 0 && (
-                        <div className="mt-0.5 text-xs text-neutral-500">
-                          {formatUsd(fund.pendingCapital)} pending · excluded
+                        <div className="mt-0.5 whitespace-nowrap text-xs text-neutral-500">
+                          {`${formatUsd(fund.pendingCapital)} pending, excluded`}
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-3 py-3">
                       <StatusPill status={fund.deploymentStatus} />
                     </td>
                     <MoneyCell value={fund.approvedCapital} />
                     <MoneyCell value={fund.currentNav} />
-                    <MoneyCell value={fund.availableToDeploy} />
+                    {showAvailable && (
+                      <MoneyCell value={fund.availableToDeploy} />
+                    )}
                     <MoneyCell value={fund.realizedPnl} signed tone />
-                    <td className="px-3 py-2.5 whitespace-nowrap">
+                    <td className="whitespace-nowrap px-3 py-3">
                       {fund.latestSession ? (
                         memo ? (
                           <Link
                             href={memo.url}
                             className="text-neutral-700 hover:text-neutral-900"
                           >
-                            {`${formatSessionName(memo.title)} →`}
+                            {`${sessionOnly(memo.title, fund.id)} →`}
                             <span className="block text-xs text-neutral-400">
                               {fund.latestSession}
                             </span>
@@ -616,44 +634,60 @@ function FundOverview({
   );
 }
 
-function StatusPill({ status }: { status: string }) {
-  const tone = status === "Available for Redeployment"
-    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-    : status === "Not Deployed"
-      ? "border-amber-200 bg-amber-50 text-amber-800"
-      : status === "Actively Deployed"
-        ? "border-blue-200 bg-blue-50 text-blue-800"
-        : status === "Closed — No Capital"
-          ? "border-red-200 bg-red-50 text-red-800"
-          : "border-neutral-200 bg-neutral-50 text-neutral-700";
+const PILL_TONES = {
+  good: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  info: "border-blue-200 bg-blue-50 text-blue-800",
+  warn: "border-amber-200 bg-amber-50 text-amber-800",
+  bad: "border-red-200 bg-red-50 text-red-800",
+  neutral: "border-neutral-200 bg-neutral-50 text-neutral-700",
+} as const;
+
+function Pill({
+  tone,
+  children,
+}: {
+  tone: keyof typeof PILL_TONES;
+  children: React.ReactNode;
+}) {
   return (
     <span
-      className={`inline-flex rounded-full border px-2.5 py-1 text-xs ${tone}`}
+      className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] ${PILL_TONES[tone]}`}
     >
-      {status || "Not set"}
+      {children}
     </span>
   );
 }
 
+/** Deployment status from the Fund Register. */
+function StatusPill({ status }: { status: string }) {
+  const tone =
+    status === "Available for Redeployment"
+      ? "good"
+      : status === "Not Deployed"
+        ? "warn"
+        : status === "Actively Deployed"
+          ? "info"
+          : status === "Closed — No Capital"
+            ? "bad"
+            : "neutral";
+  return <Pill tone={tone}>{status || "Not set"}</Pill>;
+}
+
+/** Session status from the Fund Sessions tab — a separate vocabulary, where
+ *  "Closed" means finished rather than out of capital. */
 function SessionStatusBadge({ status }: { status?: string }) {
   if (!status) return null;
   const s = status.toLowerCase();
   const tone = /(complete|closed|settled|final)/.test(s)
-    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+    ? "good"
     : /(progress|open|active|live)/.test(s)
-      ? "border-blue-200 bg-blue-50 text-blue-800"
+      ? "info"
       : /(pending|review|draft)/.test(s)
-        ? "border-amber-200 bg-amber-50 text-amber-800"
+        ? "warn"
         : /(cancel|void|bust)/.test(s)
-          ? "border-red-200 bg-red-50 text-red-800"
-          : "border-neutral-200 bg-neutral-50 text-neutral-700";
-  return (
-    <span
-      className={`inline-flex rounded-full border px-2.5 py-1 text-xs ${tone}`}
-    >
-      {status}
-    </span>
-  );
+          ? "bad"
+          : "neutral";
+  return <Pill tone={tone}>{status}</Pill>;
 }
 
 function MoneyCell({
