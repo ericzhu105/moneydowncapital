@@ -12,6 +12,8 @@ const ROOT_FOLDER_ID =
   process.env.FUND_DRIVE_FOLDER_ID ?? "16akZ3cvOXPvEMs12OS_y2ahdFU_JSfc0";
 // The balance-sheet spreadsheet lives in the same folder; it is not a report.
 const SHEET_ID = "1rnh-KuYJvnVcRQYQ9sgKwHJ9M8zLK2C-QwxABRy7mn8";
+// Fund Sessions tab: authoritative session dates (Fund/Session/Internal Label/Date).
+const FUND_SESSIONS_GID = "635670035";
 const MAX_FOLDER_DEPTH = 4;
 const MAX_UPSTREAM_TEXT_LENGTH = 5_000_000;
 const UPSTREAM_TIMEOUT_MS = 10_000;
@@ -305,15 +307,63 @@ function summarize(text: string): { summary: string; metrics: ReportMetric[] } {
   return { summary, metrics };
 }
 
+/**
+ * Session dates keyed by internal label (e.g. "fund 4 s1"). The Fund Sessions
+ * tab is the authoritative date source; memo docs often omit a date, so we fall
+ * back to this so the report label matches the session's real date.
+ */
+async function loadSessionDates(): Promise<
+  Record<string, { label: string; sortKey: number }>
+> {
+  const csv = await fetchText(
+    `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${FUND_SESSIONS_GID}`,
+  );
+  if (!csv) return {};
+  const out: Record<string, { label: string; sortKey: number }> = {};
+  // Columns 0–3 (Fund, Session, Internal Label, Date) are comma-free, so a
+  // naive split is safe even though later currency columns are quoted.
+  for (const row of csv.split(/\r?\n/).slice(1)) {
+    const cols = row.split(",");
+    const internal = (cols[2] ?? "").trim().toLowerCase();
+    const dateStr = (cols[3] ?? "").trim();
+    const m = dateStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!internal || !m) continue;
+    const month = parseInt(m[1], 10);
+    const day = parseInt(m[2], 10);
+    const year = parseInt(m[3], 10);
+    const name = MONTHS[month - 1];
+    if (!name) continue;
+    out[internal] = {
+      label: `${name[0].toUpperCase()}${name.slice(1)} ${day}`,
+      sortKey: year * 10000 + month * 100 + day,
+    };
+  }
+  return out;
+}
+
+const getSessionDates = unstable_cache(loadSessionDates, [
+  "fund-session-dates-v1",
+  SHEET_ID,
+], {
+  revalidate: LIVE_DATA_REVALIDATE_SECONDS,
+  tags: ["fund-reports"],
+});
+
 async function loadReports(): Promise<Report[]> {
-  const docFiles = await getReportFiles();
+  const [docFiles, sessionDates] = await Promise.all([
+    getReportFiles(),
+    getSessionDates(),
+  ]);
   const reports = await Promise.all(
     docFiles.map(async (f, idx): Promise<Report> => {
       const text =
         (await fetchText(
           `https://docs.google.com/document/d/${f.id}/export?format=txt`,
         )) ?? "";
-      const date = parseDate(f.title) ?? parseDate(text);
+      const date =
+        parseDate(f.title) ??
+        parseDate(text) ??
+        sessionDates[f.title.trim().toLowerCase()];
       const { summary, metrics } = summarize(text);
       return {
         id: f.id,
@@ -430,7 +480,11 @@ async function loadReport(id: string): Promise<FullReport | null> {
   // to text rather than 404-ing a report we know is valid.
   if (!raw && !text) return null;
 
-  const date = parseDate(file.title) ?? parseDate(text ?? "");
+  const sessionDates = await getSessionDates();
+  const date =
+    parseDate(file.title) ??
+    parseDate(text ?? "") ??
+    sessionDates[file.title.trim().toLowerCase()];
   const { summary, metrics } = metricsFromText(text ?? "");
   const { html, learnings } = raw
     ? extractLearnings(sanitizeDocHtml(raw))
