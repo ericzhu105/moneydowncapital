@@ -15,9 +15,12 @@ const MEMBERS = [
   { name: "Ethan", role: "Partner", specialty: "Roulette", photo: "/team-ethan.webp" },
   { name: "Henry", role: "Partner", specialty: "Blackjack", photo: "/team-henry.webp" },
   { name: "Ryan", role: "Partner", specialty: "Fat Panda", photo: "/team-ryan.webp" },
-  // Transparent cutout rather than a plate with the page colour baked in, so the
+  // Transparent cutouts rather than plates with the page colour baked in, so the
   // portrait sits on the background instead of in a lighter square of its own.
+  // New portraits should be prepared this way — see the Visual Direction section
+  // of docs/claude-fund-design-handoff.md.
   { name: "Colm", role: "Partner", specialty: "Clucking Hell", photo: "/team-colm-cutout.webp" },
+  { name: "Dick", role: "Partner", specialty: "Dice", photo: "/team-dick.webp" },
 ];
 
 export default function TeamPage() {
