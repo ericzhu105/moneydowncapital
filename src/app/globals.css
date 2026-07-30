@@ -200,71 +200,6 @@ a:hover {
   to { transform: scale(1.06); }
 }
 
-/* Lucky Mode payout: coins launch up-and-out from the toggle, then fall and
-   fade. Per-coin trajectory comes from --cx / --cy / --cr set inline. */
-@keyframes coinBurst {
-  0% {
-    transform: translate(0, 0) scale(0.3) rotate(0deg);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  45% {
-    transform: translate(var(--cx), var(--cy)) scale(1) rotate(var(--cr));
-    opacity: 1;
-  }
-  100% {
-    transform: translate(calc(var(--cx) * 1.5), 18px) scale(0.6)
-      rotate(calc(var(--cr) * 2));
-    opacity: 0;
-  }
-}
-.lucky-coin {
-  animation: coinBurst 700ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
-  will-change: transform, opacity;
-}
-
-/* Lucky Mode slot: a little machine pops above the toggle, the reels spin down
-   and decelerate to 7-7-7, then it fades out. --reel-end is each reel's final
-   offset (set inline); the deceleration curve reads as a reel settling. */
-@keyframes reelSpin {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(var(--reel-end));
-  }
-}
-.slot-reel {
-  animation-name: reelSpin;
-  animation-timing-function: cubic-bezier(0.1, 0.82, 0.2, 1);
-  animation-fill-mode: both;
-  will-change: transform;
-}
-@keyframes slotCard {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 6px) scale(0.85);
-  }
-  10% {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-  82% {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -3px) scale(0.97);
-  }
-}
-.slot-card {
-  animation: slotCard 1750ms ease-in-out both;
-  will-change: transform, opacity;
-}
-
 .reveal {
   opacity: 0;
   will-change: transform, opacity, filter;
@@ -304,11 +239,5 @@ body {
   }
   .kenburns {
     animation: none;
-  }
-  .lucky-coin {
-    display: none;
-  }
-  .slot-card {
-    display: none;
   }
 }
