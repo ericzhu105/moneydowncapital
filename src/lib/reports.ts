@@ -74,6 +74,36 @@ type SessionReportEntry = {
   title: string;
 };
 
+/**
+ * Last-known-good public report registry. Google occasionally blocks Drive
+ * folder and Sheets export requests from serverless data centers; seeding the
+ * live ledger index with published reports keeps their routes available during
+ * those transient upstream failures. Live sheet rows override these titles and
+ * continue to add future sessions without a deploy.
+ */
+const PUBLISHED_REPORTS: SessionReportEntry[] = [
+  {
+    id: "1Jgsw8oHU7O64vIH3fHFoEkB19VJuk5IKn1drPw4xfdA",
+    title: "Fund 1 S1",
+  },
+  {
+    id: "1hDtp2AELncGjwtwWH3gG0wTMjp0AoVwMde_pL7E3M0E",
+    title: "Fund 2 S1",
+  },
+  {
+    id: "1cmL8n3FZZtTct_amZdvbB_cNX-Zw7x6g2ui4VNkBwoc",
+    title: "Fund 3 S1",
+  },
+  {
+    id: "1CKDcioeg5dMmVkJi3Y3nb0M3tm9rZSHs-iEcBfq-QfY",
+    title: "Fund 4 S1",
+  },
+  {
+    id: "1XDeVx0V-NHfNQClN7-rWCcNtMos7MWJolYZE2sfNdDE",
+    title: "Fund 5 S1",
+  },
+];
+
 /** Parse a Google Sheets CSV export, including quoted currency values. */
 function parseCsv(csv: string): string[][] {
   const rows: string[][] = [];
@@ -120,10 +150,13 @@ function parseCsv(csv: string): string[][] {
  * fallback for legacy documents that have not been linked there yet.
  */
 async function loadSessionReportIndex(): Promise<SessionReportEntry[]> {
+  const entries = new Map(
+    PUBLISHED_REPORTS.map((entry) => [entry.id, entry]),
+  );
   const csv = await fetchText(
     `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${FUND_SESSIONS_GID}&schema=report-urls-v1`,
   );
-  if (!csv) return [];
+  if (!csv) return [...entries.values()];
 
   const rows = parseCsv(csv);
   const headers = (rows[0] ?? []).map((header) =>
@@ -131,9 +164,8 @@ async function loadSessionReportIndex(): Promise<SessionReportEntry[]> {
   );
   const titleIndex = headers.indexOf("internal label");
   const urlIndex = headers.indexOf("memo url");
-  if (titleIndex === -1 || urlIndex === -1) return [];
+  if (titleIndex === -1 || urlIndex === -1) return [...entries.values()];
 
-  const entries = new Map<string, SessionReportEntry>();
   for (const row of rows.slice(1)) {
     const title = (row[titleIndex] ?? "").trim();
     const url = (row[urlIndex] ?? "").trim();
@@ -148,7 +180,7 @@ async function loadSessionReportIndex(): Promise<SessionReportEntry[]> {
 
 const getSessionReportIndex = unstable_cache(
   loadSessionReportIndex,
-  ["fund-session-report-index-v1", SHEET_ID],
+  ["fund-session-report-index-v2", SHEET_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
@@ -477,7 +509,7 @@ async function loadReports(): Promise<Report[]> {
 
 export const getReports = unstable_cache(
   loadReports,
-  ["fund-reports-v5", ROOT_FOLDER_ID],
+  ["fund-reports-v6", ROOT_FOLDER_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
@@ -603,7 +635,7 @@ async function loadReport(id: string): Promise<FullReport | null> {
 
 const getCachedReport = unstable_cache(
   loadReport,
-  ["fund-full-report-v5", ROOT_FOLDER_ID],
+  ["fund-full-report-v6", ROOT_FOLDER_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
