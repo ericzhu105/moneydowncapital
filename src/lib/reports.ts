@@ -178,6 +178,14 @@ function parseAmount(raw: string | undefined): number | null {
   return negative ? -value : value;
 }
 
+function parsePercent(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const negative = /^\(.*\)$/.test(raw.trim()) || /^[−-]/.test(raw.trim());
+  const value = Number.parseFloat(raw.replace(/[^0-9.]/g, ""));
+  if (Number.isNaN(value)) return null;
+  return negative ? -value : value;
+}
+
 function money(value: number, signed = false): string {
   const amount = Math.abs(value).toLocaleString("en-US", {
     minimumFractionDigits: 2,
@@ -234,18 +242,33 @@ function summarize(text: string): { summary: string; metrics: ReportMetric[] } {
     }
   }
   const named = (re: RegExp) => parseAmount(text.match(re)?.[1]);
+  const namedPercent = (re: RegExp) => parsePercent(text.match(re)?.[1]);
   const reportedOpening = named(
-    /Opening capital\s*([+\-]?\$[\d,]+(?:\.\d{1,2})?)/i,
+    /(?:Opening capital|Opening balance|Starting balance|Starting bankroll)\s*([+\-−]?\$[\d,]+(?:\.\d{1,2})?|\(\$[\d,]+(?:\.\d{1,2})?\))/i,
   );
   const reportedClosing = named(
-    /Closing NAV\s*([+\-]?\$[\d,]+(?:\.\d{1,2})?)/i,
+    /(?:Closing NAV|Closing balance|Ending balance|Ending bankroll)\s*([+\-−]?\$[\d,]+(?:\.\d{1,2})?|\(\$[\d,]+(?:\.\d{1,2})?\))/i,
   );
   const reportedPeak = named(
-    /Peak NAV\s*([+\-]?\$[\d,]+(?:\.\d{1,2})?)/i,
+    /(?:Peak NAV|Peak balance|Peak session balance)\s*([+\-−]?\$[\d,]+(?:\.\d{1,2})?|\(\$[\d,]+(?:\.\d{1,2})?\))/i,
+  );
+  const reportedPnl = named(
+    /(?:Net P&L|Profit\s*\/\s*Loss|Session P&L)\s*([+\-−]?\$[\d,]+(?:\.\d{1,2})?|\(\$[\d,]+(?:\.\d{1,2})?\))/i,
+  );
+  const reportedReturn = namedPercent(
+    /(?:Session return|Return)\s*([+\-−]?\d[\d,]*(?:\.\d+)?%|\(\d[\d,]*(?:\.\d+)?%\))/i,
   );
   const derived = deriveSessionFromTransitions(text);
   const opening = reportedOpening ?? derived?.opening ?? null;
   const closing = reportedClosing ?? derived?.closing ?? null;
+  const pnl =
+    reportedPnl ??
+    (opening !== null && closing !== null ? closing - opening : null);
+  const returnPct =
+    reportedReturn ??
+    (opening !== null && opening !== 0 && pnl !== null
+      ? (pnl / opening) * 100
+      : null);
 
   const metrics: ReportMetric[] = [];
   if (opening !== null) metrics.push({ label: "Opening", value: money(opening) });
@@ -254,9 +277,7 @@ function summarize(text: string): { summary: string; metrics: ReportMetric[] } {
   if (reportedPeak !== null)
     metrics.push({ label: "Peak", value: money(reportedPeak) });
 
-  if (opening !== null && closing !== null) {
-    const pnl = closing - opening;
-    const returnPct = opening === 0 ? null : (pnl / opening) * 100;
+  if (pnl !== null) {
     metrics.push({ label: "Net P&L", value: money(pnl, true) });
     if (returnPct !== null) {
       metrics.push({
@@ -265,7 +286,7 @@ function summarize(text: string): { summary: string; metrics: ReportMetric[] } {
       });
     }
 
-    if (!summary) {
+    if (!summary && opening !== null && closing !== null) {
       summary = `Session bankroll moved from ${money(opening)} to ${money(
         closing,
       )}, producing ${money(pnl, true)} in session P&L${
@@ -297,7 +318,7 @@ async function loadReports(): Promise<Report[]> {
       return {
         id: f.id,
         title: f.title,
-        label: date?.label ?? f.title,
+        label: date?.label ?? "Date not provided",
         // fall back to folder order (newest usually last) when no date is found
         sortKey: date?.sortKey ?? idx,
         url: `/fund/reports/${f.id}`, // rendered on our own site, never Google Docs
@@ -417,7 +438,7 @@ async function loadReport(id: string): Promise<FullReport | null> {
   return {
     id,
     title: file.title,
-    label: date?.label ?? file.title,
+    label: date?.label ?? "Date not provided",
     html,
     summary,
     metrics,

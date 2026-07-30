@@ -41,6 +41,7 @@ export default async function ReportPage({
   const ret = metric("Return");
   const video = videoForSession(report.title);
   const isLoss = Boolean(netPnl && /(?:−|-|\()/.test(netPnl));
+  const hasReportDate = report.label !== "Date not provided";
 
   return (
     <>
@@ -60,14 +61,17 @@ export default async function ReportPage({
           <div className="flex flex-wrap items-center gap-3">
             <span className="report-badge">Management-Reported</span>
             <span className="text-xs uppercase tracking-[0.18em] text-neutral-400">
-              Investor Report · {report.label}, 2026
+              Investor Report ·{" "}
+              {hasReportDate ? `${report.label}, 2026` : report.label}
             </span>
           </div>
           <h1 className="mt-4 text-3xl sm:text-4xl tracking-tight">
             {formatSessionName(report.title)}
           </h1>
           <p className="mt-2 text-neutral-500">
-            {`${report.label} performance statement · Capital deployment & realized P&L`}
+            {`${
+              hasReportDate ? `${report.label} performance statement` : "Session performance statement"
+            } · Capital deployment & realized P&L`}
           </p>
         </header>
 

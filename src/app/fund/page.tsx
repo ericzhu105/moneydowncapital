@@ -6,6 +6,7 @@ import { videoForSession } from "@/lib/session-video";
 import SiteFooter from "@/components/SiteFooter";
 import ChartTabs from "@/components/ChartTabs";
 import DataRefreshButton from "@/components/DataRefreshButton";
+import ReportsLibrary from "@/components/ReportsLibrary";
 import {
   MoneyCell,
   Pill,
@@ -335,11 +336,7 @@ export default async function FundPage() {
                 note={`Session documents discovered from Drive ${LIVE_DATA_REFRESH_LABEL}`}
               />
               {reports.length > 0 ? (
-                <div className="space-y-4">
-                  {reports.map((r) => (
-                    <ReportCard key={r.id} report={r} />
-                  ))}
-                </div>
+                <ReportsLibrary reports={reports} />
               ) : (
                 <p className="text-sm text-neutral-500 italic">
                   Reports will appear here as they&rsquo;re published to the fund
@@ -355,44 +352,6 @@ export default async function FundPage() {
   );
 }
 
-function ReportCard({ report }: { report: Report }) {
-  return (
-    <Link
-      href={report.url}
-      className="group block border border-neutral-200 rounded-lg p-5 sm:p-6 no-underline hover:no-underline hover:border-neutral-400 transition-colors"
-    >
-      <div className="flex items-baseline justify-between gap-4">
-        <div>
-          <div className="text-lg">{formatSessionName(report.title)}</div>
-          <div className="mt-0.5 text-sm text-neutral-500">
-            {`${report.label} · Session memo`}
-          </div>
-        </div>
-        <span className="shrink-0 text-sm text-neutral-500 group-hover:text-neutral-800 transition-colors">
-          Read full report{" "}
-          <span className="inline-block transition-transform group-hover:translate-x-0.5">
-            →
-          </span>
-        </span>
-      </div>
-      {report.metrics.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
-          {report.metrics.map((m) => (
-            <span key={m.label}>
-              <span className="text-neutral-400">{m.label}</span>{" "}
-              <span className="text-neutral-800">{m.value}</span>
-            </span>
-          ))}
-        </div>
-      )}
-      {report.summary && (
-        <p className="mt-3 text-[15px] leading-relaxed text-neutral-600">
-          {report.summary}
-        </p>
-      )}
-    </Link>
-  );
-}
 
 function EmptyState({
   message = "Add the session to the Fund Sessions tab and publish its matching memo in Drive. It will appear here after the next refresh window.",
