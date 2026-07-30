@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 
 /**
@@ -32,6 +33,7 @@ export default function LuckyModeSwitch({
   const on = language === "he";
   const accessibleLabel = on ? "Switch to English" : "Translate to Hebrew";
   const block = variant === "block";
+  const [bump, setBump] = useState(0);
 
   return (
     <button
@@ -41,6 +43,9 @@ export default function LuckyModeSwitch({
       aria-label={accessibleLabel}
       title={accessibleLabel}
       onClick={() => {
+        // Bump re-keys the inner knob so the stretch replays on every flip;
+        // starting at 0 (and only animating once bumped) keeps it still on load.
+        setBump((n) => n + 1);
         toggleLanguage();
         onToggled?.();
       }}
@@ -60,8 +65,9 @@ export default function LuckyModeSwitch({
       <span>{on ? "מצב מזל" : "Lucky Mode"}</span>
       {/* The track is pinned to dir="ltr" so the knob's slide is a stable
           physical transform (off → left, on → right) even when the page itself
-          is RTL Hebrew. The knob eases across smoothly; the track colour
-          crossfades on the same beat. */}
+          is RTL Hebrew. Two layers: the wrapper carries the slide + press-squish
+          (transform), the inner circle carries colour + the liquid stretch
+          (a keyframe), so the two transforms never collide. */}
       <span
         aria-hidden
         dir="ltr"
@@ -73,17 +79,23 @@ export default function LuckyModeSwitch({
       >
         <span
           className={[
-            "block rounded-full will-change-transform shadow-[0_1px_2px_rgba(0,0,0,0.22)]",
-            // Ease-in-out-quint: a slow, gentle build and settle with a fluid
-            // middle and no overshoot — the smoothest the glide gets. A small
-            // press-squish keeps it feeling physical under the finger.
-            "transition-[transform,background-color] duration-[450ms] ease-[cubic-bezier(0.83,0,0.17,1)] group-active:scale-90",
+            "block will-change-transform",
+            "transition-transform duration-[380ms] ease-[cubic-bezier(0.5,0,0.15,1)] group-active:scale-90",
             on
-              ? `bg-white ${block ? "translate-x-5" : "translate-x-4"}`
-              : "translate-x-0 bg-neutral-500",
+              ? block ? "translate-x-5" : "translate-x-4"
+              : "translate-x-0",
             block ? "h-[18px] w-[18px]" : "h-3 w-3",
           ].join(" ")}
-        />
+        >
+          <span
+            key={bump}
+            className={[
+              "block h-full w-full rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.22)] transition-colors duration-300",
+              on ? "bg-white" : "bg-neutral-500",
+              bump > 0 ? "knob-stretch" : "",
+            ].join(" ")}
+          />
+        </span>
       </span>
     </button>
   );
