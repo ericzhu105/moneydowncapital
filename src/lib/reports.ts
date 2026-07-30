@@ -69,6 +69,92 @@ type DriveEntry = {
   kind: "document" | "folder" | "spreadsheet" | "other";
 };
 
+type SessionReportEntry = {
+  id: string;
+  title: string;
+};
+
+/** Parse a Google Sheets CSV export, including quoted currency values. */
+function parseCsv(csv: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+
+  for (let i = 0; i < csv.length; i += 1) {
+    const character = csv[i];
+    if (quoted) {
+      if (character === '"' && csv[i + 1] === '"') {
+        field += '"';
+        i += 1;
+      } else if (character === '"') {
+        quoted = false;
+      } else {
+        field += character;
+      }
+    } else if (character === '"') {
+      quoted = true;
+    } else if (character === ",") {
+      row.push(field);
+      field = "";
+    } else if (character === "\n") {
+      row.push(field.replace(/\r$/, ""));
+      rows.push(row);
+      row = [];
+      field = "";
+    } else {
+      field += character;
+    }
+  }
+
+  if (field || row.length) {
+    row.push(field.replace(/\r$/, ""));
+    rows.push(row);
+  }
+  return rows;
+}
+
+/**
+ * Session reports explicitly approved in the Fund Sessions ledger. The sheet
+ * is the reliable runtime allowlist; Drive folder enumeration remains a
+ * fallback for legacy documents that have not been linked there yet.
+ */
+async function loadSessionReportIndex(): Promise<SessionReportEntry[]> {
+  const csv = await fetchText(
+    `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${FUND_SESSIONS_GID}&schema=report-urls-v1`,
+  );
+  if (!csv) return [];
+
+  const rows = parseCsv(csv);
+  const headers = (rows[0] ?? []).map((header) =>
+    header.trim().toLowerCase(),
+  );
+  const titleIndex = headers.indexOf("internal label");
+  const urlIndex = headers.indexOf("memo url");
+  if (titleIndex === -1 || urlIndex === -1) return [];
+
+  const entries = new Map<string, SessionReportEntry>();
+  for (const row of rows.slice(1)) {
+    const title = (row[titleIndex] ?? "").trim();
+    const url = (row[urlIndex] ?? "").trim();
+    const match = url.match(
+      /docs\.google\.com\/document\/d\/([A-Za-z0-9_-]{20,128})/,
+    );
+    if (!title || !match) continue;
+    entries.set(match[1], { id: match[1], title });
+  }
+  return [...entries.values()];
+}
+
+const getSessionReportIndex = unstable_cache(
+  loadSessionReportIndex,
+  ["fund-session-report-index-v1", SHEET_ID],
+  {
+    revalidate: LIVE_DATA_REVALIDATE_SECONDS,
+    tags: ["fund-reports"],
+  },
+);
+
 /** Enumerate one public folder without requiring a Drive API key. */
 async function listFolder(folderId: string): Promise<DriveEntry[]> {
   const html = await fetchText(
@@ -350,10 +436,18 @@ const getSessionDates = unstable_cache(loadSessionDates, [
 });
 
 async function loadReports(): Promise<Report[]> {
-  const [docFiles, sessionDates] = await Promise.all([
+  const [folderFiles, sessionIndex, sessionDates] = await Promise.all([
     getReportFiles(),
+    getSessionReportIndex(),
     getSessionDates(),
   ]);
+  const filesById = new Map(folderFiles.map((file) => [file.id, file]));
+  for (const entry of sessionIndex) {
+    if (!filesById.has(entry.id)) {
+      filesById.set(entry.id, { ...entry, kind: "document" });
+    }
+  }
+  const docFiles = [...filesById.values()];
   const reports = await Promise.all(
     docFiles.map(async (f, idx): Promise<Report> => {
       const text =
@@ -383,7 +477,7 @@ async function loadReports(): Promise<Report[]> {
 
 export const getReports = unstable_cache(
   loadReports,
-  ["fund-reports-v4", ROOT_FOLDER_ID],
+  ["fund-reports-v5", ROOT_FOLDER_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
@@ -464,11 +558,18 @@ function plainTextToHtml(text: string): string {
     .join("");
 }
 
-/** Fetch a single report and render it as on-site HTML. Only docs that live in
- *  our shared folder are eligible (prevents rendering arbitrary doc IDs). */
+/** Fetch a single report and render it as on-site HTML. Only docs linked by the
+ *  Fund Sessions ledger or found in our shared folder are eligible. */
 async function loadReport(id: string): Promise<FullReport | null> {
-  const files = await getReportFiles();
-  const file = files.find((entry) => entry.id === id);
+  const sessionIndex = await getSessionReportIndex();
+  const indexed = sessionIndex.find((entry) => entry.id === id);
+  let file: DriveEntry | undefined = indexed
+    ? { ...indexed, kind: "document" }
+    : undefined;
+  if (!file) {
+    const files = await getReportFiles();
+    file = files.find((entry) => entry.id === id);
+  }
   if (!file) return null;
 
   const [raw, text] = await Promise.all([
@@ -502,7 +603,7 @@ async function loadReport(id: string): Promise<FullReport | null> {
 
 const getCachedReport = unstable_cache(
   loadReport,
-  ["fund-full-report-v4", ROOT_FOLDER_ID],
+  ["fund-full-report-v5", ROOT_FOLDER_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
