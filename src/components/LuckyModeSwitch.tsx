@@ -74,10 +74,10 @@ export default function LuckyModeSwitch({
         <span
           className={[
             "block rounded-full will-change-transform shadow-[0_1px_2px_rgba(0,0,0,0.22)]",
-            // A gentle spring easing lets the knob ease in and settle with the
-            // faintest overshoot — lively without bouncing. It squishes a touch
-            // while pressed, so the toggle feels physical under the finger.
-            "transition-[transform,background-color] duration-[420ms] ease-[cubic-bezier(0.34,1.45,0.64,1)] group-active:scale-90",
+            // Ease-in-out-quint: a slow, gentle build and settle with a fluid
+            // middle and no overshoot — the smoothest the glide gets. A small
+            // press-squish keeps it feeling physical under the finger.
+            "transition-[transform,background-color] duration-[450ms] ease-[cubic-bezier(0.83,0,0.17,1)] group-active:scale-90",
             on
               ? `bg-white ${block ? "translate-x-5" : "translate-x-4"}`
               : "translate-x-0 bg-neutral-500",
