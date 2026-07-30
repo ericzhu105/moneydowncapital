@@ -7,12 +7,14 @@ import { BECOME_AN_LP_FORM, DISCORD_INVITE } from "@/lib/links";
 type NavItem = { label: string; href: string; external?: boolean };
 
 /**
- * The pages, in reading order. No "Home" entry: the wordmark directly above the
- * nav already links there, and labels drop the shared "Investment" prefix —
- * two items opening with the same word cannot be told apart at a glance, and it
- * cost the row most of its width. The page headings stay spelled out in full.
+ * The pages, in reading order. Labels drop the shared "Investment" prefix — two
+ * items opening with the same word cannot be told apart at a glance, and it cost
+ * the row most of its width. The page headings stay spelled out in full. A
+ * "Home" entry leads, so every screen has an explicit way back (the wordmark
+ * links there too).
  */
 export const NAV: NavItem[] = [
+  { label: "Home", href: "/" },
   { label: "The Fund", href: "/fund" },
   { label: "Strategies", href: "/strategies" },
   { label: "Team", href: "/team" },

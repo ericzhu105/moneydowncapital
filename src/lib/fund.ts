@@ -338,6 +338,10 @@ export type LpPosition = {
 };
 
 export type Lp = {
+  /**
+   * The investor's public label, not the raw sheet value — see
+   * `investorLabels`. The balance sheet's full name is never published.
+   */
   name: string;
   approved: number;
   pending: number;
@@ -419,6 +423,45 @@ type BalanceSheetEntry = {
   paidOut: number;
 };
 
+/**
+ * An investor's public label. A single token — a first name or a handle, which
+ * is what most of the sheet holds — passes through untouched. Anything longer is
+ * reduced to the given name plus a surname initial, so the roster reads
+ * naturally without publishing a full legal name.
+ *
+ * Derived from the sheet value rather than mapped from a hard-coded list: a new
+ * investor is labelled correctly with no code change, and the raw name stays in
+ * the spreadsheet where it belongs.
+ */
+function shortenInvestorName(name: string, surnameChars: number): string {
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (parts.length < 2) return name;
+  return `${parts[0]} ${parts[1].slice(0, surnameChars)}.`;
+}
+
+/**
+ * Raw sheet name → public label for the whole roster at once, because labels
+ * have to be unique: two investors who shorten to the same string would read as
+ * one person on a financial statement. Widen the surname until every label is
+ * distinct (Daniel Kw. / Daniel Ki.) rather than merging them.
+ */
+function investorLabels(names: string[]): Map<string, string> {
+  const unique = [...new Set(names)];
+  const labels = new Map<string, string>();
+
+  for (let surnameChars = 1; surnameChars <= 16; surnameChars++) {
+    labels.clear();
+    const seen = new Map<string, number>();
+    for (const raw of unique) {
+      const label = shortenInvestorName(raw, surnameChars);
+      labels.set(raw, label);
+      seen.set(label, (seen.get(label) ?? 0) + 1);
+    }
+    if ([...seen.values()].every((count) => count === 1)) break;
+  }
+  return labels;
+}
+
 /** Per-investor ledger rows, one per investor per fund. */
 function parseBalanceSheet(rows: string[][]): BalanceSheetEntry[] {
   // The tab opens with a title row, so find the header row by its columns.
@@ -450,6 +493,10 @@ function parseBalanceSheet(rows: string[][]): BalanceSheetEntry[] {
  * The published cap table: the per-investor ledger grouped both ways — by fund
  * and by person — with each stake valued at its pro-rata slice of that fund's
  * current NAV.
+ *
+ * Investors are grouped by their raw sheet name so a person's rows always
+ * reconcile, but only their public label is returned. Nothing this function
+ * emits carries a full name.
  */
 export async function getLpRoster(): Promise<LpRoster> {
   const [balanceRows, fundRows] = await Promise.all([
@@ -460,6 +507,9 @@ export async function getLpRoster(): Promise<LpRoster> {
 
   const entries = parseBalanceSheet(balanceRows);
   if (entries.length === 0) return EMPTY_ROSTER;
+
+  const labelFor = investorLabels(entries.map((entry) => entry.name));
+  const label = (raw: string) => labelFor.get(raw) ?? raw;
 
   const register = new Map(
     (fundRows ? parseFunds(fundRows) : []).map((fund) => [
@@ -495,8 +545,11 @@ export async function getLpRoster(): Promise<LpRoster> {
       }
     }
 
+    // Sorted by the label that actually gets shown, so the rendered order is
+    // the order a reader can verify.
     const holdings = [...byName.values()].sort(
-      (a, b) => b.approved - a.approved || a.name.localeCompare(b.name),
+      (a, b) =>
+        b.approved - a.approved || label(a.name).localeCompare(label(b.name)),
     );
     const summary = register.get(normalizeHeader(fundId));
     const approvedCapital = holdings.reduce((sum, h) => sum + h.approved, 0);
@@ -517,8 +570,10 @@ export async function getLpRoster(): Promise<LpRoster> {
       pendingCapital: holdings.reduce((sum, h) => sum + h.pending, 0),
       paidOut: holdings.reduce((sum, h) => sum + h.paidOut, 0),
       currentNav,
+      // The label replaces the raw name here, at the boundary where fund data
+      // stops being internal and becomes the published roster.
       holders: holdings.map((holding, index) => ({
-        name: holding.name,
+        name: label(holding.name),
         fundId,
         approved: holding.approved,
         pending: holding.pending,
