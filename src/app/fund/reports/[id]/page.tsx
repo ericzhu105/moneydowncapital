@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
+import ScrollToTop from "@/components/ScrollToTop";
 import { getReport } from "@/lib/reports";
 import { formatSessionName } from "@/lib/session-label";
 import { videoForSession } from "@/lib/session-video";
@@ -45,6 +46,7 @@ export default async function ReportPage({
 
   return (
     <>
+      <ScrollToTop navigationKey={id} />
       <Masthead />
       <main className="max-w-3xl mx-auto px-6">
         <div className="reveal mt-8">
