@@ -495,7 +495,7 @@ function FundOverview({
     <section className="reveal reveal-3">
       <SectionHead
         title="Fund Overview"
-        note="Aggregate balances only — no individual investor data"
+        note="Aggregate balances only — partner detail lives on the roster"
       />
       {funds.length === 0 ? (
         <EmptyState message="Funds will appear here once the Fund Register tab lists at least one fund." />

@@ -7,8 +7,8 @@ modern investment dashboard while preserving the existing live-data model and
 all accounting logic.
 
 This is a visual and UX redesign. Do not rewrite the spreadsheet model, change
-financial calculations, expose individual investors, or hardcode the current
-figures.
+financial calculations, publish investor identities beyond the roster policy
+below, or hardcode the current figures.
 
 ## Product Context
 
@@ -23,8 +23,31 @@ multiple investing sessions:
 - Pending contributions are excluded from approved capital, NAV, and available
   capital.
 - Dividends already paid are deducted when reconciling current NAV.
-- The public website must show aggregate fund information only—never individual
-  investor names or contribution rows.
+- The fund dashboard shows aggregate fund information only. Per-investor rows
+  belong on the roster page, never on `/fund`.
+
+## Investor Disclosure
+
+The roster at `/lps` publishes each limited partner deliberately: their funds,
+approved contribution, pro-rata share of each fund, current stake value,
+distributions received, and net position. That page is the cap table, and the
+call to action invites people onto it. This is a decided policy, not an
+oversight — do not "fix" it back to aggregates.
+
+Two rules bound it:
+
+- **Labels, not full names.** An investor is published as a given name plus a
+  surname initial (`Ryan M.`), derived from the sheet value at request time. A
+  single-token name or handle passes through unchanged. Labels are resolved
+  across the whole roster together and the surname widened until each is unique,
+  so two people never collapse into one row.
+- **The raw name never leaves the server.** `getLpRoster` groups by the raw
+  balance-sheet value so positions reconcile, then emits only the label. A full
+  name must not appear in rendered HTML or a client payload — verify by
+  searching the served response, not by reading the page.
+
+Never publish contact details, or any investor field beyond the money columns
+above.
 
 Current status examples pulled from the live sheet:
 
@@ -36,21 +59,32 @@ Do not hardcode these examples. Render whatever the live sheet returns.
 
 ## Current Data Architecture
 
-The website reads three aggregate Google Sheets tabs:
+The website reads four Google Sheets tabs:
 
 - Metrics
 - Fund Register
 - Fund Sessions
+- Balance Sheet — the per-investor ledger, read only by the roster. It also
+  supplies the roster's fund grouping, while the NAV apportioned across each
+  fund's partners comes from the Fund Register. The two tabs are separate cache
+  entries on independent 15-minute windows, so they can briefly disagree after a
+  fund is added; an unmatched fund must degrade to "NAV not published" rather
+  than imply a zero.
 
 The data is cached for 15 minutes. The manual refresh control has a 60-second
 client cooldown and must not bypass the shared upstream cache.
 
 Relevant files:
 
-- `src/lib/fund.ts` — aggregate spreadsheet ingestion and parsing
+- `src/lib/fund.ts` — spreadsheet ingestion, parsing, and the LP roster
 - `src/lib/live-data.ts` — cache and refresh constants
+- `src/lib/links.ts` — outbound URLs used in more than one place
 - `src/app/fund/page.tsx` — main fund dashboard
 - `src/app/fund/reports/[id]/page.tsx` — individual session memo
+- `src/app/lps/page.tsx` — published cap table, by partner and by fund
+- `src/components/Ledger.tsx` — shared tiles, pills, and money cells, so the
+  fund and roster pages read as one set of books
+- `src/components/FundPosition.tsx` — the homepage position band
 - `src/components/DataRefreshButton.tsx` — controlled refresh interaction
 - `src/components/SessionChart.tsx` — session visualization
 - `src/components/ChartTabs.tsx` — chart switching
@@ -134,6 +168,13 @@ Aim for a serious, premium investment-report aesthetic:
 - Use subtle borders, dividers, number alignment, and tabular numerals
 - Avoid casino-themed imagery, slot-machine ornament, neon effects, or playful
   gambling visuals
+- Team portraits are 800×800 webp ink sketches. Supply them as **transparent
+  cutouts** — ink coverage becomes opacity — rather than flattening the page
+  colour into the plate. The image optimizer re-encodes on delivery and shifts a
+  baked background off the page value, which reads as a lighter square. Clear
+  near-white paper to fully transparent or a faint veil survives. When replacing
+  an existing portrait, change the filename: the optimizer caches by source URL
+  and will otherwise keep serving the old encoding
 - Avoid fake bank seals, audit stamps, regulatory logos, or anything implying an
   independent audit
 
@@ -149,7 +190,8 @@ Use color to clarify status and financial direction, not to conceal losses.
 - Include loading, empty, unavailable-data, and stale-data states.
 - Preserve accessible contrast, keyboard navigation, and meaningful focus states.
 - Verify desktop, tablet, and mobile layouts.
-- Do not reveal individual investor names in rendered HTML or client payloads.
+- Publish investor labels only. A raw balance-sheet name must never reach
+  rendered HTML or a client payload — see Investor Disclosure.
 
 ## Accounting and Trust Constraints
 
@@ -191,5 +233,6 @@ Use color to clarify status and financial direction, not to conceal losses.
   obvious.
 - Operational Observations appear near the top of every session memo page.
 - All values still come from the live aggregate spreadsheet model.
-- No individual investor data appears publicly.
+- `/fund` carries no per-investor rows, and the roster publishes labels rather
+  than full names.
 - All accounting checks and application builds continue to pass.
