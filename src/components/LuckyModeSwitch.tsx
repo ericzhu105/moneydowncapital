@@ -66,15 +66,18 @@ export default function LuckyModeSwitch({
         aria-hidden
         dir="ltr"
         className={[
-          "flex shrink-0 items-center rounded-full border transition-colors duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
+          "flex shrink-0 items-center rounded-full border transition-colors duration-300 ease-out",
           on ? "border-neutral-900 bg-neutral-900" : "border-neutral-400 bg-transparent",
           block ? "h-6 w-11 p-[3px]" : "h-[18px] w-8 p-[2px]",
         ].join(" ")}
       >
         <span
           className={[
-            "block rounded-full will-change-transform",
-            "transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
+            "block rounded-full will-change-transform shadow-[0_1px_2px_rgba(0,0,0,0.22)]",
+            // A gentle spring easing lets the knob ease in and settle with the
+            // faintest overshoot — lively without bouncing. It squishes a touch
+            // while pressed, so the toggle feels physical under the finger.
+            "transition-[transform,background-color] duration-[420ms] ease-[cubic-bezier(0.34,1.45,0.64,1)] group-active:scale-90",
             on
               ? `bg-white ${block ? "translate-x-5" : "translate-x-4"}`
               : "translate-x-0 bg-neutral-500",
