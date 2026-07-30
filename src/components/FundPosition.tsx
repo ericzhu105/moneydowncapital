@@ -24,10 +24,14 @@ export default function FundPosition({ fund }: { fund: FundData }) {
       aria-label="Fund position"
       className="reveal reveal-4 mt-10 -mx-6 border-t border-neutral-200 px-6 pt-6"
     >
-      {/* The action centres on the figure block rather than chasing its
+      {/* Centred as one group, not justified to the band's edges: the figure and
+          the reel belong together, and pushing them to opposite ends of a 720px
+          strip left a lake of empty space between them.
+
+          The action centres on the figure block rather than chasing its
           baseline — a two-line block and a one-line link have no baseline in
           common, and eyeballing one is what made the band look off. */}
-      <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:text-left">
+      <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:justify-center sm:gap-10 sm:text-left">
         <div>
           {/* leading-none on both lines: the label's spacing comes from the
               margin below, not from inherited line-height slack, so the label
