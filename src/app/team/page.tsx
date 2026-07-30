@@ -14,6 +14,7 @@ const MEMBERS = [
   { name: "Victor", role: "Partner", specialty: "Big Bass Bonanza", photo: "/team-victor.webp" },
   { name: "Ethan", role: "Partner", specialty: "Roulette", photo: "/team-ethan.webp" },
   { name: "Henry", role: "Partner", specialty: "Blackjack", photo: "/team-henry.webp" },
+  { name: "Colm", role: "Partner", specialty: "Clucking Hell", photo: "/team-colm.webp" },
 ];
 
 export default function TeamPage() {
