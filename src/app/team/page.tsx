@@ -14,6 +14,7 @@ const MEMBERS = [
   { name: "Victor", role: "Partner", specialty: "Big Bass Bonanza", photo: "/team-victor.webp" },
   { name: "Ethan", role: "Partner", specialty: "Roulette", photo: "/team-ethan.webp" },
   { name: "Henry", role: "Partner", specialty: "Blackjack", photo: "/team-henry.webp" },
+  { name: "Ryan", role: "Partner", specialty: "Fat Panda", photo: "/team-ryan.webp" },
   // Transparent cutout rather than a plate with the page colour baked in, so the
   // portrait sits on the background instead of in a lighter square of its own.
   { name: "Colm", role: "Partner", specialty: "Clucking Hell", photo: "/team-colm-cutout.webp" },
