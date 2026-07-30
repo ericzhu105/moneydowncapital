@@ -129,7 +129,7 @@ async function walkReportDocuments(
 
 const getReportFiles = unstable_cache(
   () => walkReportDocuments(ROOT_FOLDER_ID, 0, new Set<string>()),
-  ["fund-report-files-v2", ROOT_FOLDER_ID],
+  ["fund-report-files-v3", ROOT_FOLDER_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
@@ -383,7 +383,7 @@ async function loadReports(): Promise<Report[]> {
 
 export const getReports = unstable_cache(
   loadReports,
-  ["fund-reports-v3", ROOT_FOLDER_ID],
+  ["fund-reports-v4", ROOT_FOLDER_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
@@ -502,7 +502,7 @@ async function loadReport(id: string): Promise<FullReport | null> {
 
 const getCachedReport = unstable_cache(
   loadReport,
-  ["fund-full-report-v3", ROOT_FOLDER_ID],
+  ["fund-full-report-v4", ROOT_FOLDER_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],

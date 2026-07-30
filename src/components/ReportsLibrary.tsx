@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { formatSessionName } from "@/lib/session-label";
 import type { Report } from "@/lib/reports";
+import { useLanguage } from "@/components/LanguageProvider";
+import { searchableText } from "@/lib/i18n";
 
 /** Recent-first: higher fund number, then session, reads as newest on top. */
 function recencyKey(report: Report): number {
@@ -28,6 +30,7 @@ function toneClass(value: string | null): string {
 
 export default function ReportsLibrary({ reports }: { reports: Report[] }) {
   const [query, setQuery] = useState("");
+  const { language } = useLanguage();
 
   const sorted = useMemo(
     () => [...reports].sort((a, b) => recencyKey(b) - recencyKey(a)),
@@ -44,11 +47,12 @@ export default function ReportsLibrary({ reports }: { reports: Report[] }) {
         r.summary,
         ...r.metrics.map((m) => `${m.label} ${m.value}`),
       ]
+        .map((value) => searchableText(value, language))
         .join(" ")
         .toLowerCase()
         .includes(needle),
     );
-  }, [sorted, query]);
+  }, [language, sorted, query]);
 
   return (
     <div>

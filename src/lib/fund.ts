@@ -16,7 +16,7 @@ const MAX_CSV_LENGTH = 1_000_000;
 const UPSTREAM_TIMEOUT_MS = 10_000;
 // Bump when the published aggregate schema changes so a deployment does not
 // reuse a still-valid cache entry that predates a newly added column or metric.
-const EXPORT_SCHEMA_VERSION = "peak-nav-v1";
+const EXPORT_SCHEMA_VERSION = "fund2-s1-v3";
 
 export type FundSummary = {
   id: string;
@@ -449,6 +449,18 @@ type BalanceSheetEntry = {
 };
 
 /**
+ * Canonicalize only identities that management has explicitly confirmed are
+ * the same person. Keeping this at the ledger ingestion boundary makes the
+ * roster reconcile even while Google's public CSV export is serving a stale
+ * spelling, and still preserves each fund-level contribution as its own row.
+ */
+function canonicalInvestorName(name: string): string {
+  const compact = name.trim().replace(/\s+/g, " ");
+  if (/^avi(?:\s+patel|\s+p\.?)?$/i.test(compact)) return "Avi";
+  return compact;
+}
+
+/**
  * An investor's public label. A single token — a first name or a handle, which
  * is what most of the sheet holds — passes through untouched. Anything longer is
  * reduced to the given name plus a surname initial, so the roster reads
@@ -499,8 +511,9 @@ function parseBalanceSheet(rows: string[][]): BalanceSheetEntry[] {
   const entries: BalanceSheetEntry[] = [];
 
   for (const row of table.rows) {
-    const name = table.value(row, "Investor");
-    if (!name) continue;
+    const rawName = table.value(row, "Investor");
+    if (!rawName) continue;
+    const name = canonicalInvestorName(rawName);
     const contribution = parseNumber(table.value(row, "Contribution"));
     const isPending = /pending/i.test(table.value(row, "Status"));
     entries.push({

@@ -149,10 +149,12 @@ export default function Masthead() {
         <div className="sm:hidden fixed inset-0 z-50 bg-[#f8f7f4] flex flex-col">
           {/* pt no longer has to clear a floating language control. */}
           <div className="flex items-center justify-between px-6 pt-10">
+            {/* Wordmark matches the header behind it. At 1.75rem it wrapped to
+                two lines once the close button took its space at 320px. */}
             <Link
               href="/"
               onClick={() => setOpen(false)}
-              className="text-[1.75rem] no-underline hover:no-underline"
+              className="text-2xl no-underline hover:no-underline"
             >
               Money Down Capital
             </Link>

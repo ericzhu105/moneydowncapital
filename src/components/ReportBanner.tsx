@@ -10,18 +10,22 @@ export default async function ReportBanner() {
   if (!latest) return null;
 
   return (
+    // Symmetric padding: the bar no longer reserves a gutter for a floating
+    // language control, so the line centres on the page again.
     <Link
       href={latest.url}
-      className="group block border-b border-neutral-200 bg-[#efece4] px-6 py-2.5 text-center text-sm no-underline hover:no-underline"
+      className="group block border-b border-neutral-200 bg-[#efece4] px-4 py-2.5 text-center text-[13px] no-underline hover:no-underline sm:px-6 sm:text-sm"
     >
-      <span className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+      <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:gap-x-2.5">
         <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] uppercase tracking-wide text-white">
           New
         </span>
+        {/* At 320px the sentence needs both lines it takes; keeping the session
+            name in the same run stops it being orphaned from its label. */}
         <span className="text-neutral-800">
           {`Most recent investing session — ${formatSessionName(latest.title)}`}
         </span>
-        <span className="text-neutral-500 group-hover:text-neutral-800 transition-colors">
+        <span className="whitespace-nowrap text-neutral-500 group-hover:text-neutral-800 transition-colors">
           read it{" "}
           <span
             aria-hidden

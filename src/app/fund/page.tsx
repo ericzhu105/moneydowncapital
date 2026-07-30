@@ -17,6 +17,7 @@ import {
 import {
   getFundData,
   formatUsd,
+  type FundSession,
   type FundSummary,
 } from "@/lib/fund";
 import {
@@ -202,7 +203,11 @@ export default async function FundPage() {
               </div>
             </section>
 
-            <FundOverview funds={data.funds} reportsByTitle={reportsByTitle} />
+            <FundOverview
+              funds={data.funds}
+              sessions={data.sessions}
+              reportsByTitle={reportsByTitle}
+            />
 
             {/* Session accounting stays separate from the lifetime ledger. */}
             {latestSession && (
@@ -463,9 +468,11 @@ function SessionSnapshot({ session }: { session: TimelineSession }) {
 
 function FundOverview({
   funds,
+  sessions,
   reportsByTitle,
 }: {
   funds: FundSummary[];
+  sessions: FundSession[];
   reportsByTitle: Map<string, Report>;
 }) {
   // "Available to Deploy" only diverges from NAV while capital is actually out
@@ -474,6 +481,14 @@ function FundOverview({
   const showAvailable = funds.some(
     (fund) => Math.abs(fund.availableToDeploy - fund.currentNav) > 0.005,
   );
+  // Fund Register stores the latest dated session, so an intentionally undated
+  // session would otherwise look as though it does not exist. The normalized
+  // session feed is authoritative for session presence and memo identity; its
+  // fund/session ordering means the last entry for each fund is the latest one.
+  const latestSessionByFund = new Map<string, FundSession>();
+  for (const session of sessions) {
+    latestSessionByFund.set(session.fundId.trim().toLowerCase(), session);
+  }
   return (
     <section className="reveal reveal-3">
       <SectionHead
@@ -512,9 +527,21 @@ function FundOverview({
             </thead>
             <tbody>
               {funds.map((fund) => {
-                const memo = reportsByTitle.get(
-                  fund.latestMemo.trim().toLowerCase(),
+                const latestSession = latestSessionByFund.get(
+                  fund.id.trim().toLowerCase(),
                 );
+                const memoLabel =
+                  latestSession?.memoLabel || fund.latestMemo || latestSession?.label;
+                const memo = memoLabel
+                  ? reportsByTitle.get(memoLabel.trim().toLowerCase())
+                  : undefined;
+                const sessionLabel =
+                  latestSession?.session ||
+                  (memo ? sessionOnly(memo.title, fund.id) : "");
+                const sessionDate =
+                  latestSession?.date ||
+                  fund.latestSession ||
+                  "Date not provided";
                 return (
                   <tr key={fund.id} className="border-t border-neutral-200">
                     <td className="px-3 py-3">
@@ -537,20 +564,25 @@ function FundOverview({
                     )}
                     <MoneyCell value={fund.realizedPnl} signed tone />
                     <td className="whitespace-nowrap px-3 py-3">
-                      {fund.latestSession ? (
+                      {sessionLabel || fund.latestSession ? (
                         memo ? (
                           <Link
                             href={memo.url}
                             className="text-neutral-700 hover:text-neutral-900"
                           >
-                            {`${sessionOnly(memo.title, fund.id)} →`}
+                            {`${sessionLabel || sessionOnly(memo.title, fund.id)} →`}
                             <span className="block text-xs text-neutral-400">
-                              {fund.latestSession}
+                              {sessionDate}
                             </span>
                           </Link>
                         ) : (
                           <span className="text-neutral-500">
-                            {fund.latestSession}
+                            {sessionLabel || fund.latestSession}
+                            {sessionLabel && (
+                              <span className="block text-xs text-neutral-400">
+                                {sessionDate}
+                              </span>
+                            )}
                           </span>
                         )
                       ) : (

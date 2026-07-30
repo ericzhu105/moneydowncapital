@@ -16,10 +16,47 @@ html {
   scroll-behavior: smooth;
 }
 
+/* A saved Hebrew preference is applied before first paint. Keep the English
+   server HTML hidden for the brief hydration window so returning visitors do
+   not see a language flash. */
+html[data-language="he"]:not([data-i18n-ready="true"]) body {
+  visibility: hidden;
+}
+
 body {
   background: #f8f7f4;
   color: #111111;
   font-family: "Times New Roman", Times, serif;
+}
+
+html[dir="rtl"] body {
+  direction: rtl;
+}
+
+/* Financial figures remain easy to scan in their conventional left-to-right
+   order even when the surrounding report is Hebrew. */
+html[dir="rtl"] .tabular-nums,
+html[dir="rtl"] time,
+html[dir="rtl"] input[type="search"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+html[dir="rtl"] .report-doc,
+html[dir="rtl"] .report-learnings {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="rtl"] .report-doc td,
+html[dir="rtl"] .report-doc th {
+  text-align: right;
+}
+
+html[dir="rtl"] .report-learnings {
+  border-left: 0;
+  border-right: 3px solid #d8d1c2;
+  border-radius: 6px 0 0 6px;
 }
 
 a {
