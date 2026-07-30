@@ -8,8 +8,9 @@ import {
   Tile,
 } from "@/components/Ledger";
 import { getLpRoster, formatUsd, type Lp, type LpFundGroup } from "@/lib/fund";
-import { BECOME_AN_LP_FORM } from "@/lib/links";
+import { BECOME_AN_LP_FORM, BECOME_AN_LP_FORM_EMBED } from "@/lib/links";
 import { LIVE_DATA_REFRESH_LABEL } from "@/lib/live-data";
+import HashScroll from "@/components/HashScroll";
 
 // Must stay aligned with the shared ledger cache.
 export const revalidate = 900;
@@ -187,21 +188,41 @@ export default async function LpsPage() {
               </div>
             </section>
 
-            {/* Open invitation */}
-            <section className="reveal reveal-3 rounded-lg border border-neutral-200 bg-[#f8f7f4] px-5 py-6 text-center">
-              <h3 className="text-xl">Want to make generational wealth?</h3>
-              <a
-                href={BECOME_AN_LP_FORM}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-300 px-6 py-2.5 text-base no-underline hover:no-underline hover:border-neutral-500 transition-colors"
-              >
-                Become an LP
-                <span aria-hidden>→</span>
-              </a>
+            {/* Open invitation — the form lives on the page now, not off-site */}
+            <section
+              id="become-an-lp"
+              className="reveal reveal-3 scroll-mt-24 rounded-lg border border-neutral-200 bg-[#f8f7f4] px-5 py-6"
+            >
+              <h3 className="text-center text-xl">
+                Want to make generational wealth?
+              </h3>
+              <div className="mx-auto mt-5 max-w-xl overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                <iframe
+                  title="Become an LP"
+                  src={BECOME_AN_LP_FORM_EMBED}
+                  className="block w-full"
+                  height={1180}
+                  loading="lazy"
+                >
+                  Loading the application…
+                </iframe>
+              </div>
+              <p className="mt-3 text-center text-xs text-neutral-400">
+                Form not loading?{" "}
+                <a
+                  href={BECOME_AN_LP_FORM}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:no-underline"
+                >
+                  Open it in a new tab
+                </a>
+                .
+              </p>
             </section>
           </div>
         )}
+        <HashScroll />
       </main>
       <SiteFooter />
     </>

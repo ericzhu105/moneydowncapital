@@ -13,7 +13,8 @@ const contentSecurityPolicy = [
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",
-  "frame-src 'none'",
+  // Allow the embedded Google Form on /lps (Become an LP); nothing else is framed.
+  "frame-src https://docs.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

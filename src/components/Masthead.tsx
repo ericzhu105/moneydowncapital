@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BECOME_AN_LP_FORM, DISCORD_INVITE } from "@/lib/links";
+import LuckyModeSwitch from "@/components/LuckyModeSwitch";
+import { DISCORD_INVITE } from "@/lib/links";
 
 type NavItem = { label: string; href: string; external?: boolean };
 
@@ -28,10 +29,10 @@ const COMMUNITY: NavItem = {
   external: true,
 };
 
+// The application form now lives on the Current LPs page; this jumps to it.
 const BECOME_AN_LP: NavItem = {
   label: "Become an LP",
-  href: BECOME_AN_LP_FORM,
-  external: true,
+  href: "/lps#become-an-lp",
 };
 
 function NavLink({
@@ -75,49 +76,55 @@ export default function Masthead() {
   }, [open]);
 
   return (
-    <header className="pt-8 sm:pt-8 max-w-4xl mx-auto px-6">
+    // pt-16 on mobile existed to clear the language control that used to float
+    // at the top right. Lucky Mode is in the nav now, so the header sits back up
+    // under the announcement bar instead of leaving a band of empty space.
+    <header className="pt-8 max-w-4xl mx-auto px-6">
       <div className="flex items-center justify-between sm:justify-center gap-3">
         <Link href="/" onClick={() => setOpen(false)}>
           <h1 className="text-2xl sm:text-4xl whitespace-nowrap">Money Down Capital</h1>
         </Link>
 
-        {/* Hamburger — mobile only */}
-        <button
-          type="button"
-          aria-label={open ? "Close menu" : "Open menu"}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className="sm:hidden shrink-0 rounded-md border border-neutral-400 p-1.5 text-neutral-900 hover:border-neutral-600 active:bg-neutral-100 transition-colors"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.1"
-            strokeLinecap="round"
+        <div className="flex shrink-0 items-center gap-2 sm:hidden">
+          {/* Hamburger — mobile only */}
+          <button
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="shrink-0 rounded-md border border-neutral-400 p-1.5 text-neutral-900 hover:border-neutral-600 active:bg-neutral-100 transition-colors"
           >
-            {open ? (
-              <>
-                <line x1="5" y1="5" x2="19" y2="19" />
-                <line x1="19" y1="5" x2="5" y2="19" />
-              </>
-            ) : (
-              <>
-                <line x1="3.5" y1="7" x2="20.5" y2="7" />
-                <line x1="3.5" y1="12" x2="20.5" y2="12" />
-                <line x1="3.5" y1="17" x2="20.5" y2="17" />
-              </>
-            )}
-          </svg>
-        </button>
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+            >
+              {open ? (
+                <>
+                  <line x1="5" y1="5" x2="19" y2="19" />
+                  <line x1="19" y1="5" x2="5" y2="19" />
+                </>
+              ) : (
+                <>
+                  <line x1="3.5" y1="7" x2="20.5" y2="7" />
+                  <line x1="3.5" y1="12" x2="20.5" y2="12" />
+                  <line x1="3.5" y1="17" x2="20.5" y2="17" />
+                </>
+              )}
+            </svg>
+          </button>
+        </div>
       </div>
 
-      {/* Desktop nav — the four pages, then a rule, then the two off-site
-          actions. "Become an LP" is the conversion, so it reads as a button
-          rather than as a fifth place to browse. */}
-      <nav className="mt-5 hidden flex-wrap items-center justify-center gap-x-7 gap-y-2 text-base sm:flex">
+      {/* Desktop nav — the four pages, then a rule, then the off-site actions.
+          "Become an LP" is the conversion, so it reads as a button rather than as
+          a fifth place to browse, and Lucky Mode sits beside it as a matching
+          pill: same height, same radius, same border weight. */}
+      <nav className="mt-5 hidden flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-base sm:flex">
         {NAV.map((x) => (
           <NavLink key={x.href} item={x} />
         ))}
@@ -126,10 +133,13 @@ export default function Masthead() {
           item={COMMUNITY}
           className="text-neutral-600 hover:text-neutral-900 transition-colors"
         />
-        <NavLink
-          item={BECOME_AN_LP}
-          className="inline-flex items-center rounded-full border border-neutral-300 px-4 py-1 no-underline hover:no-underline hover:border-neutral-500 transition-colors"
-        />
+        <span className="inline-flex items-center gap-3">
+          <NavLink
+            item={BECOME_AN_LP}
+            className="inline-flex items-center rounded-full border border-neutral-300 px-4 py-1 no-underline hover:no-underline hover:border-neutral-500 transition-colors"
+          />
+          <LuckyModeSwitch />
+        </span>
       </nav>
 
       <hr className="mt-4 sm:mt-5 border-t border-neutral-300" />
@@ -137,6 +147,7 @@ export default function Masthead() {
       {/* Mobile full-screen menu overlay */}
       {open && (
         <div className="sm:hidden fixed inset-0 z-50 bg-[#f8f7f4] flex flex-col">
+          {/* pt no longer has to clear a floating language control. */}
           <div className="flex items-center justify-between px-6 pt-10">
             <Link
               href="/"
@@ -180,12 +191,17 @@ export default function Masthead() {
               onClick={() => setOpen(false)}
               className="reveal block py-3 no-underline hover:no-underline"
             />
-            {/* The action sits apart from the pages here too. */}
+            {/* The actions sit apart from the pages here too. Lucky Mode stays
+                open when toggled — the page switches language underneath, and
+                closing the menu would hide the control that did it. */}
             <NavLink
               item={BECOME_AN_LP}
               onClick={() => setOpen(false)}
-              className="reveal mt-5 inline-flex items-center justify-center rounded-full border border-neutral-300 px-6 py-3 text-xl no-underline hover:no-underline hover:border-neutral-500 transition-colors"
+              className="reveal mt-5 flex items-center justify-center rounded-full border border-neutral-300 px-6 py-3 text-xl no-underline hover:no-underline hover:border-neutral-500 transition-colors"
             />
+            <div className="reveal mt-2">
+              <LuckyModeSwitch variant="block" />
+            </div>
           </nav>
         </div>
       )}

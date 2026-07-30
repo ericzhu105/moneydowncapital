@@ -6,3 +6,7 @@ export const DISCORD_INVITE = "https://discord.gg/A6vASFpEwp";
 
 export const BECOME_AN_LP_FORM =
   "https://docs.google.com/forms/d/e/1FAIpQLSfXt8lKdqxAysN_iPag-AoNEcSqyNWiSwDxKHwHZBLreHM3Ew/viewform?usp=header";
+
+// Same form, embed variant — rendered inline on /lps rather than opening Google.
+export const BECOME_AN_LP_FORM_EMBED =
+  "https://docs.google.com/forms/d/e/1FAIpQLSfXt8lKdqxAysN_iPag-AoNEcSqyNWiSwDxKHwHZBLreHM3Ew/viewform?embedded=true";
