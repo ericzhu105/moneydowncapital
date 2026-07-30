@@ -22,18 +22,16 @@ export const NAV: NavItem[] = [
   { label: "Current LPs", href: "/lps" },
 ];
 
-/** Off-site destinations. These are actions, not places in the site. */
+/** Off-site destination. This is an action, not a place in the site. */
 const COMMUNITY: NavItem = {
   label: "Community",
   href: DISCORD_INVITE,
   external: true,
 };
 
-// The application form now lives on the Current LPs page; this jumps to it.
-const BECOME_AN_LP: NavItem = {
-  label: "Become an LP",
-  href: "/lps#become-an-lp",
-};
+// No "Become an LP" entry: the application form is embedded on the Current LPs
+// page, which the nav already lists, so a second nav item pointed at an anchor
+// inside a page one item to its left.
 
 function NavLink({
   item,
@@ -120,11 +118,9 @@ export default function Masthead() {
         </div>
       </div>
 
-      {/* Desktop nav — the four pages, then a rule, then the off-site actions.
-          "Become an LP" is the conversion, so it reads as a button rather than as
-          a fifth place to browse, and Lucky Mode sits beside it as a matching
-          pill: same height, same radius, same border weight. */}
-      <nav className="mt-5 hidden flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-base sm:flex">
+      {/* Desktop nav — the pages, then a rule, then what sits outside them:
+          Community off-site, and Lucky Mode as a control. */}
+      <nav className="mt-5 hidden flex-wrap items-center justify-center gap-x-7 gap-y-2.5 text-base sm:flex">
         {NAV.map((x) => (
           <NavLink key={x.href} item={x} />
         ))}
@@ -133,13 +129,7 @@ export default function Masthead() {
           item={COMMUNITY}
           className="text-neutral-600 hover:text-neutral-900 transition-colors"
         />
-        <span className="inline-flex items-center gap-3">
-          <NavLink
-            item={BECOME_AN_LP}
-            className="inline-flex items-center rounded-full border border-neutral-300 px-4 py-1 no-underline hover:no-underline hover:border-neutral-500 transition-colors"
-          />
-          <LuckyModeSwitch />
-        </span>
+        <LuckyModeSwitch />
       </nav>
 
       <hr className="mt-4 sm:mt-5 border-t border-neutral-300" />
@@ -193,15 +183,10 @@ export default function Masthead() {
               onClick={() => setOpen(false)}
               className="reveal block py-3 no-underline hover:no-underline"
             />
-            {/* The actions sit apart from the pages here too. Lucky Mode stays
-                open when toggled — the page switches language underneath, and
-                closing the menu would hide the control that did it. */}
-            <NavLink
-              item={BECOME_AN_LP}
-              onClick={() => setOpen(false)}
-              className="reveal mt-5 flex items-center justify-center rounded-full border border-neutral-300 px-6 py-3 text-xl no-underline hover:no-underline hover:border-neutral-500 transition-colors"
-            />
-            <div className="reveal mt-2">
+            {/* Lucky Mode sits apart from the pages, and stays open when
+                toggled — the page switches language underneath, and closing the
+                menu would hide the control that did it. */}
+            <div className="reveal mt-5">
               <LuckyModeSwitch variant="block" />
             </div>
           </nav>
