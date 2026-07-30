@@ -4,10 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import type { TimelineSession } from "@/lib/reports";
 import { formatUsd } from "@/lib/format";
 
-// Sessions are self-contained — each opens and closes its own bankroll — so this
-// plots session P&L against a $0 baseline rather than a running NAV. The wash
-// above the line is profit, below it is loss; direction plus the signed label
-// carries the reading, so the green/red pair never stands alone.
+// This plots the fund's running all-time P&L: each point is the sum of every
+// session's result up to and including that session, against a $0 baseline. The
+// last point is therefore the lifetime figure, and it reconciles with the
+// realized P&L in the fund register.
+//
+// Each session's own result stays available in the tooltip, because a single
+// session's P&L and the fund's lifetime position are different claims and must
+// not be read as the same number. The wash above the line is being ahead of
+// capital, below it behind; direction plus the signed label carries the reading,
+// so the green/red pair never stands alone.
 const GAIN = "#087a55";
 const LOSS = "#b4232c";
 const INK = "#3a352c";
@@ -27,6 +33,16 @@ function compact(n: number, signed = false): string {
       : `$${abs.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
   if (!signed) return n < 0 ? `−${body}` : body;
   return `${n < 0 ? "−" : "+"}${body}`;
+}
+
+/**
+ * "Fund 1 Session 1" -> "Fund 1 S1": short enough for an axis tick. The axis
+ * names the session rather than its date, because the line runs in fund order
+ * and a session's Date cell can still be blank while its result is final.
+ */
+function axisLabel(session: { name?: string | null; date?: string }): string {
+  const name = session.name?.replace(/\bSession\s*(\d+)\b/g, "S$1").trim();
+  return name || session.date || "";
 }
 
 /** A domain that contains zero and lands on round tick values. */
@@ -70,7 +86,14 @@ export default function SessionChart({
   const PLOT_W = W - PAD.left - PAD.right;
   const PLOT_H = H - PAD.top - PAD.bottom;
 
-  const scale = niceScale(timeline.map((s) => s.pnl));
+  // Running total after each session. `timeline` arrives in fund order, so this
+  // accumulates in the same order the page lists the funds.
+  const running = timeline.reduce<number[]>((acc, session) => {
+    acc.push((acc.at(-1) ?? 0) + session.pnl);
+    return acc;
+  }, []);
+
+  const scale = niceScale(running);
   const span = scale.max - scale.min || 1;
   const y = (v: number) => PAD.top + (1 - (v - scale.min) / span) * PLOT_H;
   const yZero = y(0);
@@ -79,7 +102,7 @@ export default function SessionChart({
   const x = (i: number) =>
     last === 0 ? PAD.left + PLOT_W / 2 : PAD.left + (i * PLOT_W) / last;
 
-  const line = timeline.map((s, i) => `${x(i)},${y(s.pnl)}`).join(" ");
+  const line = running.map((v, i) => `${x(i)},${y(v)}`).join(" ");
   const area = `${x(0)},${yZero} ${line} ${x(last)},${yZero}`;
 
   const ticks: number[] = [];
@@ -87,12 +110,13 @@ export default function SessionChart({
     ticks.push(Math.round(v * 100) / 100);
   }
 
-  // Label selectively: the best session, the worst, and the most recent.
-  const best = timeline.reduce((a, b) => (b.pnl > a.pnl ? b : a), timeline[0]);
-  const worst = timeline.reduce((a, b) => (b.pnl < a.pnl ? b : a), timeline[0]);
-  const labelled = new Set(
-    [best?.id, worst?.id, timeline.at(-1)?.id].filter(Boolean) as string[],
-  );
+  // Label the ends and the low-water mark: where the line started, how deep it
+  // went, and where it stands now.
+  const labelled = new Set<number>([
+    0,
+    running.indexOf(Math.min(...running)),
+    last,
+  ]);
 
   // Thin out date ticks once they stop fitting side by side (~78px each).
   const dateEvery = Math.max(
@@ -130,7 +154,7 @@ export default function SessionChart({
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
           role="img"
-          aria-label="Profit or loss for each investing session, plotted against a zero baseline"
+          aria-label="Running all-time profit or loss after each investing session, in fund order, plotted against a zero baseline"
         >
           <defs>
             <clipPath id="sc-above">
@@ -192,28 +216,40 @@ export default function SessionChart({
           )}
 
           {timeline.map((s, i) => {
-            const color = s.pnl >= 0 ? GAIN : LOSS;
+            const total = running[i];
+            const color = total >= 0 ? GAIN : LOSS;
             const isHover = hover === i;
+            // Sit the label on the outside of the curve — above a peak, below a
+            // trough — so it never lands on the line it belongs to. Flipped back
+            // if that side would push it out of the plot, which is what the
+            // deepest point needs.
+            const prev = running[Math.max(0, i - 1)];
+            const next = running[Math.min(last, i + 1)];
+            let labelAbove = !(total <= prev && total <= next);
+            if (labelAbove && y(total) - 12 < PAD.top + 4) labelAbove = false;
+            if (!labelAbove && y(total) + 20 > PAD.top + PLOT_H) {
+              labelAbove = true;
+            }
             return (
               <g key={s.id}>
                 <circle
                   cx={x(i)}
-                  cy={y(s.pnl)}
+                  cy={y(total)}
                   r={isHover ? 5.5 : 4.5}
                   fill={color}
                   stroke={SURFACE}
                   strokeWidth="2"
                 />
-                {(labelled.has(s.id) || isHover) && (
+                {(labelled.has(i) || isHover) && (
                   <text
                     x={x(i)}
-                    y={s.pnl >= 0 ? y(s.pnl) - 12 : y(s.pnl) + 20}
+                    y={labelAbove ? y(total) - 12 : y(total) + 20}
                     textAnchor={i === last ? "end" : i === 0 ? "start" : "middle"}
                     fontSize="12"
                     fill={color}
                     style={{ fontVariantNumeric: "tabular-nums" }}
                   >
-                    {compact(s.pnl, true)}
+                    {compact(total, true)}
                   </text>
                 )}
                 {i % dateEvery === 0 && (
@@ -224,7 +260,7 @@ export default function SessionChart({
                     fontSize="12"
                     fill="#6f6a5f"
                   >
-                    {s.date}
+                    {axisLabel(s)}
                   </text>
                 )}
               </g>
@@ -237,18 +273,27 @@ export default function SessionChart({
             className={`pointer-events-none absolute z-10 -translate-y-[115%] whitespace-nowrap rounded-md bg-neutral-900 px-2.5 py-1.5 text-xs text-white shadow-lg ${tooltipAlign}`}
             style={{
               left: `${(x(hover as number) / W) * 100}%`,
-              top: `${(y(active.pnl) / H) * 100}%`,
+              top: `${(y(running[hover as number]) / H) * 100}%`,
             }}
           >
             <div className="font-medium">{active.name ?? active.date}</div>
-            {active.name && (
+            {active.name && active.date && (
               <div className="text-neutral-400">{active.date}</div>
             )}
+            {/* This session on its own… */}
             <div className="tabular-nums">
-              {active.pnl >= 0 ? "+" : "−"}
-              {formatUsd(Math.abs(active.pnl))}
+              {`This session ${active.pnl >= 0 ? "+" : "−"}${formatUsd(
+                Math.abs(active.pnl),
+              )}`}
               {activeReturn != null &&
                 ` · ${activeReturn >= 0 ? "+" : "−"}${Math.abs(activeReturn).toFixed(1)}%`}
+            </div>
+            {/* …and where the fund stood once it closed. Naming both stops the
+                plotted point being read as the session's own result. */}
+            <div className="tabular-nums">
+              {`All time ${running[hover as number] >= 0 ? "+" : "−"}${formatUsd(
+                Math.abs(running[hover as number]),
+              )}`}
             </div>
             <div className="text-neutral-300 tabular-nums">
               {active.opening != null ? formatUsd(active.opening) : "—"} →{" "}
@@ -265,7 +310,7 @@ export default function SessionChart({
             style={{ background: GAIN }}
             aria-hidden
           />
-          <span className="text-neutral-600">Winning session</span>
+          <span className="text-neutral-600">Ahead of capital</span>
           <span className="text-neutral-400">above $0</span>
         </span>
         <span className="inline-flex items-center gap-2">
@@ -274,7 +319,7 @@ export default function SessionChart({
             style={{ background: LOSS }}
             aria-hidden
           />
-          <span className="text-neutral-600">Losing session</span>
+          <span className="text-neutral-600">All-time loss</span>
           <span className="text-neutral-400">below $0</span>
         </span>
       </figcaption>

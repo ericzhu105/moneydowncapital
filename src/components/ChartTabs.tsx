@@ -31,7 +31,7 @@ export default function ChartTabs({
           <h3 className="text-xl">Performance Views</h3>
           <p className="text-sm text-neutral-500">
             {tab === "size"
-              ? "Each session uses its own opening and closing bankroll"
+              ? "Running all-time P&L, session by session, in fund order"
               : "Lifetime ledger return against the market benchmark"}
           </p>
         </div>
@@ -78,8 +78,11 @@ export default function ChartTabs({
           </details>
           <p className="mt-4 text-xs leading-relaxed text-neutral-500">
             Session P&amp;L = closing bankroll − opening bankroll. Each point is
-            one session on its own bankroll; points are not summed into overtime
-            P&amp;L, which is reconciled through the aggregate fund register.
+            the running total of every session up to that point, so the last
+            point is the fund&rsquo;s all-time P&amp;L and ties to the aggregate
+            fund register. Sessions run in fund order; hover a point for that
+            session&rsquo;s own result, which is a separate figure from the
+            running total.
           </p>
         </>
       ) : (

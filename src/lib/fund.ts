@@ -123,6 +123,17 @@ function normalizeHeader(value: string | undefined): string {
   return (value ?? "").trim().toLowerCase();
 }
 
+function fundSequenceNumber(value: string): number {
+  const match = value.match(/\bfund\s*(\d+)\b/i);
+  return match ? Number.parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER;
+}
+
+/** "S1" / "Session 2" -> 1 / 2. Unnumbered sessions sort last within a fund. */
+function sessionSequenceNumber(value: string): number {
+  const match = value.match(/(\d+)/);
+  return match ? Number.parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER;
+}
+
 function tableReader(rows: string[][]) {
   const headers = new Map<string, number>();
   for (const [index, header] of (rows[0] ?? []).entries()) {
@@ -197,7 +208,12 @@ function parseFunds(rows: string[][]): FundSummary[] {
       deploymentStatus: table.value(row, "Deployment Status"),
       latestSession: table.value(row, "Latest Session"),
       latestMemo: table.value(row, "Latest Memo"),
-    }));
+    }))
+    .sort(
+      (a, b) =>
+        fundSequenceNumber(a.id) - fundSequenceNumber(b.id) ||
+        a.id.localeCompare(b.id),
+    );
 }
 
 function parseDate(raw: string): { label: string; sortKey: number } {
@@ -259,7 +275,16 @@ function parseSessions(rows: string[][]): FundSession[] {
         memoLabel: first(row, ["Memo / Report", "Memo"]),
       };
     })
-    .sort((a, b) => a.sortKey - b.sortKey);
+    // Fund numbering is the chronology, not the Date column: a session whose
+    // date is still blank parses to sortKey 0 and would sort ahead of every
+    // dated session, which is how Fund 4 and Fund 5 ended up in front of
+    // Fund 1. Order by fund, then session, and use the date only to break ties.
+    .sort(
+      (a, b) =>
+        fundSequenceNumber(a.fundId) - fundSequenceNumber(b.fundId) ||
+        sessionSequenceNumber(a.session) - sessionSequenceNumber(b.session) ||
+        a.sortKey - b.sortKey,
+    );
 }
 
 function sum(funds: FundSummary[], key: keyof FundSummary): number {
@@ -517,16 +542,12 @@ export async function getLpRoster(): Promise<LpRoster> {
       fund,
     ]),
   );
-  // Fund order follows the register so the page reads Fund 1 → Fund 3; funds
-  // that only exist on the balance sheet are appended in sheet order.
+  // Fund numbering is the public chronology. Keep every roster view in
+  // Fund 1 → Fund 2 → Fund 3 → Fund 4 → Fund 5 order even if Drive or the
+  // source sheet returns rows in a different order.
   const fundOrder = [...new Set(entries.map((entry) => entry.fundId))].sort(
-    (a, b) => {
-      const rank = (id: string) => {
-        const index = [...register.keys()].indexOf(normalizeHeader(id));
-        return index === -1 ? Number.MAX_SAFE_INTEGER : index;
-      };
-      return rank(a) - rank(b);
-    },
+    (a, b) =>
+      fundSequenceNumber(a) - fundSequenceNumber(b) || a.localeCompare(b),
   );
 
   const funds: LpFundGroup[] = [];
