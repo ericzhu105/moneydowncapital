@@ -64,7 +64,21 @@ export default async function FundPage() {
       status: session.status,
     };
   });
-  const latestSession = timeline.at(-1) ?? null;
+  // "Latest" is the most recently dated session, not the last one in the list:
+  // the timeline is ordered by fund so the chart reads Fund 1 → Fund 5, and the
+  // newest fund's session can still have a blank Date. Reading position as
+  // recency is what silently swapped this to an undated session.
+  const datedSessions = timeline.filter((session) => session.sortKey > 0);
+  const latestSession =
+    (datedSessions.length
+      ? datedSessions.reduce((a, b) => (b.sortKey >= a.sortKey ? b : a))
+      : timeline.at(-1)) ?? null;
+  // The homepage links here promising a reel, so show the newest session that
+  // has one rather than only the latest session's. A fund whose recording has
+  // not been supplied yet must not empty the section.
+  const reelSession =
+    [...timeline].reverse().find((session) => videoForSession(session.name)) ??
+    null;
   // Server-render time doubles as the freshness stamp: this page is served
   // from the shared 15-minute ISR cache, so it reflects the last time the
   // cache was populated, not the visitor's clock.
@@ -194,20 +208,30 @@ export default async function FundPage() {
             {latestSession && (
               <div id="highlights" className="space-y-5 scroll-mt-24">
                 <SessionSnapshot session={latestSession} />
-                {videoForSession(latestSession.name) && (
-                  <video
-                    controls
-                    preload="metadata"
-                    playsInline
-                    poster="/highlight-poster.jpg"
-                    className="reveal reveal-3 w-full rounded-lg border border-neutral-200 bg-black"
-                  >
-                    <source
-                      src={videoForSession(latestSession.name)!}
-                      type="video/mp4"
-                    />
-                    Your browser does not support the video tag.
-                  </video>
+                {reelSession && (
+                  <figure className="reveal reveal-3">
+                    <video
+                      controls
+                      preload="metadata"
+                      playsInline
+                      poster="/highlight-poster.jpg"
+                      className="w-full rounded-lg border border-neutral-200 bg-black"
+                    >
+                      <source
+                        src={videoForSession(reelSession.name)!}
+                        type="video/mp4"
+                      />
+                      Your browser does not support the video tag.
+                    </video>
+                    {/* Say which session the tape is from whenever it is not the
+                        one in the snapshot above, so the footage is never read
+                        as a record of a different session. */}
+                    {reelSession.id !== latestSession.id && (
+                      <figcaption className="mt-2 text-xs text-neutral-500">
+                        {`Recording from ${reelSession.name ?? reelSession.date} — the most recent session with footage.`}
+                      </figcaption>
+                    )}
+                  </figure>
                 )}
               </div>
             )}
