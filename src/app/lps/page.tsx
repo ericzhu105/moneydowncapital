@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
 import {
@@ -9,6 +8,7 @@ import {
   Tile,
 } from "@/components/Ledger";
 import { getLpRoster, formatUsd, type Lp, type LpFundGroup } from "@/lib/fund";
+import { BECOME_AN_LP_FORM } from "@/lib/links";
 import { LIVE_DATA_REFRESH_LABEL } from "@/lib/live-data";
 
 // Must stay aligned with the shared ledger cache.
@@ -19,9 +19,6 @@ export const metadata: Metadata = {
   description:
     "The limited partners currently backing Money Down Capital: what each one put in, what their stake is worth now, and what has been paid back.",
 };
-
-const BECOME_AN_LP_FORM =
-  "https://docs.google.com/forms/d/e/1FAIpQLSfXt8lKdqxAysN_iPag-AoNEcSqyNWiSwDxKHwHZBLreHM3Ew/viewform?usp=header";
 
 /** Whole percent under 10%, one decimal above — a stake reads as a share, not a measurement. */
 function formatShare(share: number): string {
@@ -192,14 +189,7 @@ export default async function LpsPage() {
 
             {/* Open invitation */}
             <section className="reveal reveal-3 rounded-lg border border-neutral-200 bg-[#f8f7f4] px-5 py-6 text-center">
-              <h3 className="text-xl">Want your name on this list?</h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-neutral-600">
-                The book is open, and so are the numbers above. See{" "}
-                <Link href="/fund" className="underline underline-offset-2">
-                  where the fund stands
-                </Link>{" "}
-                first — we would rather you join with your eyes open.
-              </p>
+              <h3 className="text-xl">Want to make generational wealth?</h3>
               <a
                 href={BECOME_AN_LP_FORM}
                 target="_blank"

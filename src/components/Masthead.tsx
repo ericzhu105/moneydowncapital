@@ -2,27 +2,42 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { BECOME_AN_LP_FORM, DISCORD_INVITE } from "@/lib/links";
 
-export const NAV: { label: string; href: string; external?: boolean }[] = [
-  { label: "Home", href: "/" },
+type NavItem = { label: string; href: string; external?: boolean };
+
+/**
+ * The pages, in reading order. No "Home" entry: the wordmark directly above the
+ * nav already links there, and labels drop the shared "Investment" prefix —
+ * two items opening with the same word cannot be told apart at a glance, and it
+ * cost the row most of its width. The page headings stay spelled out in full.
+ */
+export const NAV: NavItem[] = [
   { label: "The Fund", href: "/fund" },
-  { label: "Investment Strategies", href: "/strategies" },
-  { label: "Investment Team", href: "/team" },
+  { label: "Strategies", href: "/strategies" },
+  { label: "Team", href: "/team" },
   { label: "Current LPs", href: "/lps" },
-  { label: "Community", href: "https://discord.gg/A6vASFpEwp", external: true },
-  {
-    label: "Become an LP",
-    href: "https://docs.google.com/forms/d/e/1FAIpQLSfXt8lKdqxAysN_iPag-AoNEcSqyNWiSwDxKHwHZBLreHM3Ew/viewform?usp=header",
-    external: true,
-  },
 ];
+
+/** Off-site destinations. These are actions, not places in the site. */
+const COMMUNITY: NavItem = {
+  label: "Community",
+  href: DISCORD_INVITE,
+  external: true,
+};
+
+const BECOME_AN_LP: NavItem = {
+  label: "Become an LP",
+  href: BECOME_AN_LP_FORM,
+  external: true,
+};
 
 function NavLink({
   item,
   className,
   onClick,
 }: {
-  item: (typeof NAV)[number];
+  item: NavItem;
   className?: string;
   onClick?: () => void;
 }) {
@@ -97,11 +112,22 @@ export default function Masthead() {
         </button>
       </div>
 
-      {/* Desktop nav */}
-      <nav className="hidden sm:flex justify-center flex-wrap gap-x-7 gap-y-1 text-base mt-5">
+      {/* Desktop nav — the four pages, then a rule, then the two off-site
+          actions. "Become an LP" is the conversion, so it reads as a button
+          rather than as a fifth place to browse. */}
+      <nav className="mt-5 hidden flex-wrap items-center justify-center gap-x-7 gap-y-2 text-base sm:flex">
         {NAV.map((x) => (
           <NavLink key={x.href} item={x} />
         ))}
+        <span aria-hidden className="h-4 w-px bg-neutral-300" />
+        <NavLink
+          item={COMMUNITY}
+          className="text-neutral-600 hover:text-neutral-900 transition-colors"
+        />
+        <NavLink
+          item={BECOME_AN_LP}
+          className="inline-flex items-center rounded-full border border-neutral-300 px-4 py-1 no-underline hover:no-underline hover:border-neutral-500 transition-colors"
+        />
       </nav>
 
       <hr className="mt-4 sm:mt-5 border-t border-neutral-300" />
@@ -147,6 +173,17 @@ export default function Masthead() {
                 className="reveal block py-3 no-underline hover:no-underline"
               />
             ))}
+            <NavLink
+              item={COMMUNITY}
+              onClick={() => setOpen(false)}
+              className="reveal block py-3 no-underline hover:no-underline"
+            />
+            {/* The action sits apart from the pages here too. */}
+            <NavLink
+              item={BECOME_AN_LP}
+              onClick={() => setOpen(false)}
+              className="reveal mt-5 inline-flex items-center justify-center rounded-full border border-neutral-300 px-6 py-3 text-xl no-underline hover:no-underline hover:border-neutral-500 transition-colors"
+            />
           </nav>
         </div>
       )}
