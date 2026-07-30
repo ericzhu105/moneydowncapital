@@ -66,15 +66,15 @@ export default function LuckyModeSwitch({
         aria-hidden
         dir="ltr"
         className={[
-          "flex shrink-0 items-center rounded-full border transition-colors duration-300",
+          "flex shrink-0 items-center rounded-full border transition-colors duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
           on ? "border-neutral-900 bg-neutral-900" : "border-neutral-400 bg-transparent",
           block ? "h-6 w-11 p-[3px]" : "h-[18px] w-8 p-[2px]",
         ].join(" ")}
       >
         <span
           className={[
-            "block rounded-full",
-            "transition-[transform,background-color] duration-300 ease-out",
+            "block rounded-full will-change-transform",
+            "transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
             on
               ? `bg-white ${block ? "translate-x-5" : "translate-x-4"}`
               : "translate-x-0 bg-neutral-500",
