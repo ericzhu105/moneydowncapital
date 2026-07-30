@@ -1,20 +1,112 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 
 // Fixed trajectories for the payout coins — a spread of angles and heights so
 // the burst looks scattered rather than a tidy fan. --cx/--cy/--cr feed the
 // coinBurst keyframe; the small delay stagger makes them leave in a ripple.
 const COINS = [
-  { cx: "-26px", cy: "-30px", cr: "-150deg", delay: "0ms" },
-  { cx: "-13px", cy: "-40px", cr: "120deg", delay: "45ms" },
-  { cx: "1px", cy: "-36px", cr: "-90deg", delay: "20ms" },
-  { cx: "12px", cy: "-42px", cr: "165deg", delay: "60ms" },
-  { cx: "24px", cy: "-30px", cr: "-125deg", delay: "12ms" },
-  { cx: "18px", cy: "-22px", cr: "85deg", delay: "80ms" },
-  { cx: "-20px", cy: "-24px", cr: "110deg", delay: "70ms" },
+  { cx: "-26px", cy: "-30px", cr: "-150deg", delay: 0 },
+  { cx: "-13px", cy: "-40px", cr: "120deg", delay: 45 },
+  { cx: "1px", cy: "-36px", cr: "-90deg", delay: 20 },
+  { cx: "12px", cy: "-42px", cr: "165deg", delay: 60 },
+  { cx: "24px", cy: "-30px", cr: "-125deg", delay: 12 },
+  { cx: "18px", cy: "-22px", cr: "85deg", delay: 80 },
+  { cx: "-20px", cy: "-24px", cr: "110deg", delay: 70 },
 ];
+
+// Slot machine bits. Each reel is a column of symbols ending on the jackpot 7,
+// scrolled up by the reelSpin keyframe and eased to a stop.
+const REEL_ITEM = 30; // px per symbol cell (and the reel window height)
+const REEL_WIDTH = 26; // px
+const SLOT_SYMBOLS = ["🍒", "💎", "🔔", "⭐", "🍋", "🍉", "🎰"];
+const JACKPOT = "7️⃣";
+// The three reels stop left-to-right; the coins pay out just after the last one
+// lands, so the burst reads as the consequence of hitting 7-7-7.
+const REEL_LENGTHS = [18, 22, 26];
+const REEL_DURATIONS = [780, 1010, 1240];
+const COIN_BASE_DELAY = 1180;
+
+function buildReel(len: number): string[] {
+  const cells = Array.from(
+    { length: len - 1 },
+    () => SLOT_SYMBOLS[Math.floor(Math.random() * SLOT_SYMBOLS.length)],
+  );
+  cells.push(JACKPOT);
+  return cells;
+}
+
+/**
+ * The payout: a mini slot machine pops above the toggle, the three reels spin
+ * down and settle on 7-7-7, then a spray of gold coins bursts from the switch.
+ * Rendered under a remounting key so it replays on every OFF→ON, and always
+ * pointer-events-none so it never intercepts the click.
+ */
+function PayoutFx() {
+  const reels = useMemo(() => REEL_LENGTHS.map(buildReel), []);
+
+  return (
+    <>
+      {/* Slot machine, centred above the pill (dir=ltr keeps it steady in the
+          RTL Hebrew on-state). */}
+      <span
+        dir="ltr"
+        className="slot-card absolute bottom-full left-1/2 z-50 mb-2 flex items-stretch gap-1 rounded-xl border border-amber-300 bg-white px-1.5 py-1.5 shadow-lg"
+      >
+        {reels.map((reel, i) => (
+          <span
+            key={i}
+            className="relative overflow-hidden rounded-md border border-amber-200 bg-[#fbf7ec]"
+            style={{ height: REEL_ITEM, width: REEL_WIDTH }}
+          >
+            <span
+              className="slot-reel block"
+              style={
+                {
+                  animationDuration: `${REEL_DURATIONS[i]}ms`,
+                  "--reel-end": `-${(reel.length - 1) * REEL_ITEM}px`,
+                } as React.CSSProperties
+              }
+            >
+              {reel.map((s, j) => (
+                <span
+                  key={j}
+                  className="flex items-center justify-center text-lg leading-none"
+                  style={{ height: REEL_ITEM }}
+                >
+                  {s}
+                </span>
+              ))}
+            </span>
+          </span>
+        ))}
+      </span>
+
+      {/* Coins, bursting from the switch after the reels land. */}
+      <span className="absolute inset-0 z-10 overflow-visible">
+        {COINS.map((c, i) => (
+          <span
+            key={i}
+            className="lucky-coin absolute left-1/2 top-1/2 -ml-1.5 -mt-1.5 flex h-3 w-3 items-center justify-center rounded-full text-[7px] font-bold text-amber-900 shadow-sm ring-1 ring-amber-600/40"
+            style={
+              {
+                background:
+                  "radial-gradient(circle at 32% 30%, #fef3c7, #fbbf24 55%, #d97706)",
+                "--cx": c.cx,
+                "--cy": c.cy,
+                "--cr": c.cr,
+                animationDelay: `${COIN_BASE_DELAY + c.delay}ms`,
+              } as React.CSSProperties
+            }
+          >
+            $
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
 
 /**
  * "Lucky Mode" is the house name for the language switch: off is English, on is
@@ -104,31 +196,16 @@ export default function LuckyModeSwitch({
         />
       </span>
 
-      {/* Payout — a spray of gold coins on OFF→ON, keyed so it replays every
-          time. pointer-events-none so it never eats the click; the coins are
-          free to fly outside the pill since the button isn't clipped. */}
+      {/* Payout — slot spin + coin burst on OFF→ON, keyed so it replays every
+          time. pointer-events-none so it never eats the click; nothing is
+          clipped, so the machine and coins are free to sit outside the pill. */}
       {payout > 0 && (
         <span
           key={payout}
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-10 overflow-visible"
+          className="pointer-events-none absolute inset-0 overflow-visible"
         >
-          {COINS.map((c, i) => (
-            <span
-              key={i}
-              className="lucky-coin absolute left-1/2 top-1/2 flex h-3 w-3 -ml-1.5 -mt-1.5 items-center justify-center rounded-full text-[7px] font-bold text-amber-900 shadow-sm ring-1 ring-amber-600/40"
-              style={{
-                background:
-                  "radial-gradient(circle at 32% 30%, #fef3c7, #fbbf24 55%, #d97706)",
-                ["--cx" as string]: c.cx,
-                ["--cy" as string]: c.cy,
-                ["--cr" as string]: c.cr,
-                animationDelay: c.delay,
-              }}
-            >
-              $
-            </span>
-          ))}
+          <PayoutFx />
         </span>
       )}
     </button>
