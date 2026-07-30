@@ -47,7 +47,8 @@ export default function LuckyModeSwitch({
       className={[
         // Matches the "Become an LP" pill it sits beside, so the pair reads as
         // two controls of equal standing rather than a button and a widget.
-        "group inline-flex shrink-0 items-center rounded-full border transition-colors",
+        // A tiny press-in on tap gives the toggle a physical, tactile feel.
+        "group inline-flex shrink-0 items-center rounded-full border transition-[border-color,transform] duration-200 active:scale-[0.97]",
         on
           ? "border-neutral-900"
           : "border-neutral-300 hover:border-neutral-500",
@@ -57,23 +58,27 @@ export default function LuckyModeSwitch({
       ].join(" ")}
     >
       <span>{on ? "מצב מזל" : "Lucky Mode"}</span>
-      {/* The knob is placed with flex rather than a transform, so it sits at the
-          inline end in both directions — in Hebrew the page is RTL and a
-          hard-coded translate would push it the wrong way. */}
+      {/* The track is pinned to dir="ltr" so the knob's slide is a stable
+          physical transform (off → left, on → right) even when the page itself
+          is RTL Hebrew. A springy easing gives the knob a little overshoot as it
+          lands — the animation the switch was missing when it moved by flex
+          alignment, which can't transition. */}
       <span
         aria-hidden
+        dir="ltr"
         className={[
-          "flex shrink-0 items-center rounded-full border transition-colors",
-          on
-            ? "justify-end border-neutral-900 bg-neutral-900"
-            : "justify-start border-neutral-400 bg-transparent",
+          "flex shrink-0 items-center rounded-full border transition-colors duration-300",
+          on ? "border-neutral-900 bg-neutral-900" : "border-neutral-400 bg-transparent",
           block ? "h-6 w-11 p-[3px]" : "h-[18px] w-8 p-[2px]",
         ].join(" ")}
       >
         <span
           className={[
-            "block rounded-full transition-colors",
-            on ? "bg-white" : "bg-neutral-500",
+            "block rounded-full",
+            "transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
+            on
+              ? `bg-white ${block ? "translate-x-5" : "translate-x-4"}`
+              : "translate-x-0 bg-neutral-500",
             block ? "h-[18px] w-[18px]" : "h-3 w-3",
           ].join(" ")}
         />
