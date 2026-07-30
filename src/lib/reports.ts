@@ -375,6 +375,24 @@ function metricsFromText(text: string): { summary: string; metrics: ReportMetric
   return summarize(text);
 }
 
+/** Escape plain text and wrap it into paragraphs — a graceful fallback body for
+ *  when the styled HTML export can't be fetched but the text export can. */
+function plainTextToHtml(text: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map((para) => para.trim())
+    .filter(Boolean)
+    .map(
+      (para) =>
+        `<p>${para
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\n/g, "<br/>")}</p>`,
+    )
+    .join("");
+}
+
 /** Fetch a single report and render it as on-site HTML. Only docs that live in
  *  our shared folder are eligible (prevents rendering arbitrary doc IDs). */
 async function loadReport(id: string): Promise<FullReport | null> {
@@ -386,11 +404,16 @@ async function loadReport(id: string): Promise<FullReport | null> {
     fetchText(`https://docs.google.com/document/d/${id}/export?format=html`),
     fetchText(`https://docs.google.com/document/d/${id}/export?format=txt`),
   ]);
-  if (!raw) return null;
+  // Render from whichever export the host can reach. Some environments get the
+  // plain-text export but not the styled HTML export for a given doc — fall back
+  // to text rather than 404-ing a report we know is valid.
+  if (!raw && !text) return null;
 
   const date = parseDate(file.title) ?? parseDate(text ?? "");
   const { summary, metrics } = metricsFromText(text ?? "");
-  const { html, learnings } = extractLearnings(sanitizeDocHtml(raw));
+  const { html, learnings } = raw
+    ? extractLearnings(sanitizeDocHtml(raw))
+    : { html: plainTextToHtml(text ?? ""), learnings: null };
   return {
     id,
     title: file.title,

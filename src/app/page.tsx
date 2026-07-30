@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Masthead from "@/components/Masthead";
 import SiteFooter from "@/components/SiteFooter";
-import FundTicker from "@/components/FundTicker";
+import FundPosition from "@/components/FundPosition";
 import { getFundData } from "@/lib/fund";
 
 // Must stay aligned with the shared ledger cache.
@@ -71,8 +71,8 @@ export default async function Home() {
             </Link>
           </div>
 
-          {/* Live fund position, as a scrolling financial ticker. */}
-          {fund.ok && <FundTicker fund={fund} />}
+          {/* Live fund position — one fixed strip, every figure visible at once. */}
+          {fund.ok && <FundPosition fund={fund} />}
         </section>
       </main>
       <SiteFooter />
