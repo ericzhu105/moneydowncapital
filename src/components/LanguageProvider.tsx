@@ -64,6 +64,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const originalTitle = useRef<string | null>(null);
   const translatedTitle = useRef<string | null>(null);
   const cancelPendingMutationTranslation = useRef<(() => void) | null>(null);
+  const fadeTimer = useRef<number | null>(null);
 
   const translateTextNode = useCallback((node: Text, target: Language) => {
     if (!canTranslateText(node)) return;
@@ -184,14 +185,48 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       observer.disconnect();
       cancelPendingMutationTranslation.current?.();
       cancelPendingMutationTranslation.current = null;
+      if (fadeTimer.current !== null) {
+        window.clearTimeout(fadeTimer.current);
+        fadeTimer.current = null;
+      }
     };
   }, [translateElement, translateSubtree, translateTextNode]);
+
+  // The language swap rewrites every text node and flips LTR/RTL at once, which
+  // snaps the whole page. Crossfade instead: dim the page, do the swap while
+  // it's hidden, then fade it back in so the reflow never shows.
+  const FADE_MS = 190;
 
   const setLanguage = useCallback(
     (target: Language) => {
       window.localStorage.setItem(STORAGE_KEY, target);
+
+      const root = document.documentElement;
+      const reduceMotion = window.matchMedia?.(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
+      if (reduceMotion) {
+        setLanguageState(target);
+        applyLanguage(target);
+        return;
+      }
+
+      if (fadeTimer.current !== null) window.clearTimeout(fadeTimer.current);
+
+      // Fade out. The toggle's own state updates now so the knob reacts, but the
+      // heavy DOM/text/dir swap waits until the page is fully dimmed.
+      root.dataset.langSwitching = "true";
       setLanguageState(target);
-      applyLanguage(target);
+
+      fadeTimer.current = window.setTimeout(() => {
+        fadeTimer.current = null;
+        applyLanguage(target);
+        // Next frame, drop the attribute so the freshly-swapped page fades in.
+        window.requestAnimationFrame(() => {
+          delete root.dataset.langSwitching;
+        });
+      }, FADE_MS);
     },
     [applyLanguage],
   );

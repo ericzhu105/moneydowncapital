@@ -236,6 +236,16 @@ body {
   overflow-x: clip;
 }
 
+/* Lucky Mode language swap: crossfade the whole page so the text + LTR/RTL flip
+   happens while dimmed instead of snapping in place. The provider sets the
+   attribute, swaps the DOM at the trough, then clears it to fade back in. */
+body {
+  transition: opacity 190ms ease;
+}
+html[data-lang-switching] body {
+  opacity: 0;
+}
+
 /* Disable the ken-burns zoom on mobile so the full-bleed image can't overflow */
 @media (max-width: 639px) {
   .kenburns {
@@ -254,5 +264,8 @@ body {
   }
   .knob-stretch {
     animation: none;
+  }
+  body {
+    transition: none;
   }
 }
