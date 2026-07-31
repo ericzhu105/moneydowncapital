@@ -246,6 +246,33 @@ html[data-lang-switching] body {
   opacity: 0.6;
 }
 
+/* Lucky Mode is optimistic: with it on, every loss reads as a win. Remap the
+   red (loss) utilities to their emerald counterparts so the whole site looks
+   green. Unlayered, so these win over Tailwind's utilities without !important;
+   scoped to the Hebrew on-state that Lucky Mode sets. */
+html[data-language="he"] .text-red-400 {
+  color: #10b981;
+}
+html[data-language="he"] .text-red-600,
+html[data-language="he"] .text-red-700 {
+  color: #047857;
+}
+html[data-language="he"] .text-red-800 {
+  color: #065f46;
+}
+html[data-language="he"] .text-red-900 {
+  color: #064e3b;
+}
+html[data-language="he"] .border-red-200 {
+  border-color: #a7f3d0;
+}
+html[data-language="he"] .bg-red-50 {
+  background-color: #ecfdf5;
+}
+html[data-language="he"] .bg-red-100 {
+  background-color: #d1fae5;
+}
+
 /* Disable the ken-burns zoom on mobile so the full-bleed image can't overflow */
 @media (max-width: 639px) {
   .kenburns {
