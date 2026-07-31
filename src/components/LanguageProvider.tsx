@@ -195,7 +195,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   // The language swap rewrites every text node and flips LTR/RTL at once, which
   // snaps the whole page. Crossfade instead: dim the page, do the swap while
   // it's hidden, then fade it back in so the reflow never shows.
-  const FADE_MS = 190;
+  const FADE_MS = 150;
 
   const setLanguage = useCallback(
     (target: Language) => {

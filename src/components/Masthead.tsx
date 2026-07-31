@@ -119,8 +119,15 @@ export default function Masthead() {
       </div>
 
       {/* Desktop nav — the pages, then a rule, then what sits outside them:
-          Community off-site, and Lucky Mode as a control. */}
-      <nav className="mt-5 hidden flex-wrap items-center justify-center gap-x-7 gap-y-2.5 text-base sm:flex">
+          Community off-site, and Lucky Mode as a control.
+
+          dir="ltr" pins the layout order so Community and Lucky Mode stay on the
+          right even in the RTL Hebrew on-state; without it the whole row
+          reverses and the toggle jumps to the left. */}
+      <nav
+        dir="ltr"
+        className="mt-5 hidden flex-wrap items-center justify-center gap-x-7 gap-y-2.5 text-base sm:flex"
+      >
         {NAV.map((x) => (
           <NavLink key={x.href} item={x} />
         ))}

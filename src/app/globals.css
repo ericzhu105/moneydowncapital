@@ -236,14 +236,14 @@ body {
   overflow-x: clip;
 }
 
-/* Lucky Mode language swap: crossfade the whole page so the text + LTR/RTL flip
-   happens while dimmed instead of snapping in place. The provider sets the
-   attribute, swaps the DOM at the trough, then clears it to fade back in. */
+/* Lucky Mode language swap: a gentle dip (not a full fade) so the text + LTR/RTL
+   flip is softened rather than snapping — while staying well short of a flash.
+   The provider dips the page, swaps the DOM at the trough, then restores it. */
 body {
-  transition: opacity 190ms ease;
+  transition: opacity 150ms ease;
 }
 html[data-lang-switching] body {
-  opacity: 0;
+  opacity: 0.6;
 }
 
 /* Disable the ken-burns zoom on mobile so the full-bleed image can't overflow */
