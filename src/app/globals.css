@@ -212,6 +212,37 @@ a:hover {
   animation: knobStretch 380ms cubic-bezier(0.5, 0, 0.2, 1);
 }
 
+/* Lucky Mode flags flanking the wordmark: they arrive with a small overshoot
+   when the mode turns on, then keep a slow tilt going, as if in a breeze. The
+   tilt is deliberately tiny (5deg over 4s) — at the wordmark's size anything
+   larger reads as a novelty GIF rather than a detail you notice on second look. */
+@keyframes flagIn {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+@keyframes flagWave {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+.flag-wave {
+  display: inline-block;
+  transform-origin: 50% 85%;
+  animation:
+    flagIn 420ms cubic-bezier(0.34, 1.4, 0.64, 1) both,
+    flagWave 4s ease-in-out 420ms infinite;
+}
+/* Half-period offset on the trailing flag so the pair sways out of phase
+   instead of moving as one block. */
+.flag-wave-lag {
+  animation-delay: 0ms, 2420ms;
+}
+
 .reveal {
   opacity: 0;
   will-change: transform, opacity, filter;
@@ -290,6 +321,9 @@ html[data-language="he"] .bg-red-100 {
     animation: none;
   }
   .knob-stretch {
+    animation: none;
+  }
+  .flag-wave {
     animation: none;
   }
   body {

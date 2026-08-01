@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import LuckyModeSwitch from "@/components/LuckyModeSwitch";
+import { useLanguage } from "@/components/LanguageProvider";
 import { DISCORD_INVITE } from "@/lib/links";
 
 type NavItem = { label: string; href: string; external?: boolean };
@@ -62,6 +63,38 @@ function NavLink({
   );
 }
 
+/**
+ * The wordmark, flanked by flags while Lucky Mode is on — the on-state is
+ * Hebrew, so the header dresses for the occasion. Decoration only: aria-hidden
+ * keeps the accessible name of the home link as the plain wordmark.
+ */
+function Wordmark({ className }: { className?: string }) {
+  const { language } = useLanguage();
+  const lucky = language === "he";
+  return (
+    <span className={className}>
+      {/* The spaces sit outside the animated spans — inside an inline-block they
+          would rotate with the flag and jitter the gap. */}
+      {lucky && (
+        <>
+          <span aria-hidden className="flag-wave">
+            🇮🇱
+          </span>{" "}
+        </>
+      )}
+      Money Down Capital
+      {lucky && (
+        <>
+          {" "}
+          <span aria-hidden className="flag-wave flag-wave-lag">
+            🇮🇱
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
+
 export default function Masthead() {
   const [open, setOpen] = useState(false);
 
@@ -80,7 +113,9 @@ export default function Masthead() {
     <header className="pt-8 max-w-4xl mx-auto px-6">
       <div className="flex items-center justify-between sm:justify-center gap-3">
         <Link href="/" onClick={() => setOpen(false)}>
-          <h1 className="text-2xl sm:text-4xl whitespace-nowrap">Money Down Capital</h1>
+          <h1 className="text-2xl sm:text-4xl whitespace-nowrap">
+            <Wordmark />
+          </h1>
         </Link>
 
         <div className="flex shrink-0 items-center gap-2 sm:hidden">
@@ -153,7 +188,7 @@ export default function Masthead() {
               onClick={() => setOpen(false)}
               className="text-2xl no-underline hover:no-underline"
             >
-              Money Down Capital
+              <Wordmark />
             </Link>
             <button
               type="button"
