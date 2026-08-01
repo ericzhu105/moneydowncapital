@@ -1,104 +1,74 @@
-# Handoff — Fund 2 Session 1 (to Codex)
+# Fund 2 Session 1 — correction record
 
-Fund 2 ran a session and is now insolvent. The memo is written and staged at
-[`fund-2-s1-memo.md`](fund-2-s1-memo.md). Everything below is spreadsheet and
-Drive work, which the website side does not touch — three tabs need updating and
-the memo needs to become a Google Doc.
+Fund 2 Session 1 is published in the live spreadsheet and Google Drive. On
+August 1, 2026, management corrected Eric's approved contribution and loss
+upward by $300.00 and attributed that loss to Blackjack.
 
-Source facts, supplied out-of-band by the fund owner:
+Corrected source facts, supplied out-of-band by the fund owner:
 
-- Contributions: **Eric $250.00**, **Toby $100.00**, **BJ $100.00** → **$450.00**
-  opening capital.
-- Investment partner (operator) for the session: **Eric**. The register's
-  `Investing Lead(s)` column already reads `Eric` for Fund 2, so that matches.
-- Bankroll path: `$450.00 → $729.41` (Sugar Rush), `$729.41 → $443.82`
-  (Le Bandit), `$443.82 → $0.00` (Hindi Baccarat).
+- Contributions: **Eric $550.00**, **Toby $100.00**, **BJ $100.00** →
+  **$750.00** opening capital.
+- Investment partner (operator): **Eric**.
+- Bankroll path: `$750.00 → $450.00` (Blackjack),
+  `$450.00 → $729.41` (Sugar Rush), `$729.41 → $443.82` (Le Bandit), and
+  `$443.82 → $0.00` (Hindi Baccarat).
 
-Derived and checked: Net P&L **−$450.00**, session return **−100.00%**, peak NAV
-**$729.41** (+62.09%), peak-to-close **−$729.41 (−100.00%)**, capital multiple
-**0.00x**. The three event deltas (+$279.41, −$285.59, −$443.82) sum to exactly
-−$450.00, and the three contributions sum to exactly the $450.00 opening.
-
----
+Derived and checked: Net P&L **−$750.00**, session return **−100.00%**, peak NAV
+**$750.00**, peak-to-close drawdown **−$750.00 (−100.00%)**, and capital multiple
+**0.00x**. The four event deltas (−$300.00, +$279.41, −$285.59, −$443.82) sum
+to exactly −$750.00, and the three approved contributions sum to exactly the
+$750.00 opening capital.
 
 ## 1. Balance Sheet (gid 0)
 
 Columns: `Fund | Investor | Contribution | Type | Paid Out | Notes | Status`
 
-**Add one row** — Eric's Fund 2 contribution is missing, which is why published
-Fund 2 approved capital reads $200.00 against the $450.00 actually deployed:
+Corrected live row:
 
 ```
-Fund 2 | Eric | $250.00 |  |  |  | Approved
+Fund 2 | Eric | $550.00 |  | $0.00 | Fund 2 S1 contribution; includes $300 Blackjack loss | Approved
 ```
 
-Already correct, no change: `Fund 2 | BJ | $100.00 | Approved`,
-`Fund 2 | Toby | $100.00 | Approved`.
-
-**Needs your call:** `Fund 2 | Victor | $300.00 | Pending`. Pending capital is
-excluded from approved capital everywhere, so it correctly played no part in this
-session — but it is now pending against a fund with no capital left. Leave,
-reassign, or void; the memo does not assume either way.
+The existing BJ and Toby rows remain approved at $100.00 each. Victor's
+`Fund 2 | Victor | $300.00 | Pending` row remains unchanged; pending capital is
+excluded from approved capital, NAV, deployed capital, and the session memo.
 
 ## 2. Fund Register (gid 2127894963)
 
-Columns: `Fund ID | Fund Name | Approved Capital | Pending Capital | Session Count |
-Deployed to Date | Active Deployment | Dividends Paid | Current NAV |
-Available to Deploy | Realized P&L | Deployment Status | Latest Session |
-Latest Memo | Investing Lead(s)`
-
-Current:
+The formula-driven live row now resolves to:
 
 ```
-Fund 2 | Fund 2 | $200.00 | $300.00 | 0 | $0.00 | $0.00 | $0.00 | $200.00 | $200.00 | $0.00 | Not Deployed |  |  | Eric
+Fund 2 | Fund 2 | $750.00 | $300.00 | 1 | $750.00 | $0.00 | $0.00 | $0.00 | $0.00 | -$750.00 | Closed — No Capital |  | Fund 2 S1 | Eric
 ```
-
-Target:
-
-```
-Fund 2 | Fund 2 | $450.00 | $300.00 | 1 | $450.00 | $0.00 | $0.00 | $0.00 | $0.00 | -$450.00 | Closed — No Capital | <session date> | Fund 2 S1 | Eric
-```
-
-Changed: approved capital $200 → **$450**, session count 0 → **1**, deployed to
-date $0 → **$450**, current NAV $200 → **$0**, available to deploy $200 → **$0**,
-realized P&L $0 → **−$450**, status → **Closed — No Capital**, plus latest
-session/memo.
 
 ## 3. Fund Sessions (gid 635670035)
 
-Columns: `Fund | Session | Internal Label | Date | Starting Balance |
-Ending Balance | Profit / Loss | Return | Status | Memo | Peak NAV`
-
-**Add one row:**
+The live row now resolves to:
 
 ```
-Fund 2 | S1 | Fund 2 S1 | <session date> | $450.00 | $0.00 | -$450.00 | -100% | Complete | Fund 2 S1 | $729.41
+Fund 2 | S1 | Fund 2 S1 |  | $750.00 | $0.00 | -$750.00 | -100% | Complete | Fund 2 S1 | $750.00
 ```
 
-**Please fill the Date.** It was not provided, and I will not invent one. Blank
-now degrades gracefully — session ordering is by fund number, so the row lands in
-the right place either way — but a dated session is what the "latest investing
-session" snapshot and its highlight reel key off, so a blank date keeps Fund 2 out
-of that slot.
+The session date remains blank because no date was provided. Do not invent one.
 
-## 4. Drive
+## 4. Drive memo
 
-The memo body in `fund-2-s1-memo.md` (everything from `MONEY DOWN CAPITAL`
-onward) needs to become a Google Doc in the reports folder, with the visual
-standard applied. The site discovers memos from Drive, not from this repo, so
-until that exists the session has no report page and the banner will not surface
-it. Executive Snapshot labels must stay exactly as written — `src/lib/reports.ts`
-parses them.
+The live [Fund 2 S1 Google Doc](https://docs.google.com/document/d/1hDtp2AELncGjwtwWH3gG0wTMjp0AoVwMde_pL7E3M0E/edit)
+now includes Blackjack as the opening `$750.00 → $450.00` loss and reconciles
+the Executive Snapshot, partner basis, NAV bridge, commentary, and methodology
+to the corrected −$750.00 result. Connector readback, HTML structure, and the
+two-page PDF render were verified after the edit.
 
-## What changes on the site once this lands
+## Verified site-fed totals after the correction
 
-- All-time realized P&L: **−$19,662.00 → −$20,112.00**, and the running loss chart
-  on /fund gains a fourth descending point.
-- Fund 2 on /fund: `Not Deployed` at $200.00 NAV → `Closed — No Capital` at $0.00.
-- /lps: Eric picks up a Fund 2 position, so committed capital rises by $250.00 and
-  the roster's combined stake value drops by the $200.00 Fund 2 was carrying.
-- Fund 2's cap table stops reading as two partners at $200.00 and becomes three at
-  $450.00.
+- Approved investor capital: **$23,350.00**
+- Total session allocations: **$23,350.00**
+- Realized session P&L: **−$20,412.00**
+- Current NAV: **$638.00**
+- Total dividends paid: **$2,300.00**
+- Reconciliation check: **$0.00**
+- Combined session peak NAV: **$45,000.53**
 
-Nothing on the website side is blocked on this — the pages already render whatever
-the sheet returns.
+The website already renders the spreadsheet values dynamically. `/fund` remains
+aggregate-only, while `/lps` derives Eric's public label server-side and shows
+the corrected Fund 2 contribution and position without exposing a raw full name.
