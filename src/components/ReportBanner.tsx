@@ -6,14 +6,16 @@ import { formatSessionName } from "@/lib/session-label";
 // Rendered in the root layout so it appears on every page.
 export default async function ReportBanner() {
   const reports = await getReports();
-  const latest = reports[0];
-  if (!latest) return null;
+  // A newly published report can legitimately have no supplied session date.
+  // Let the report registry feature it without distorting chronological order.
+  const featured = reports.find((report) => report.featured) ?? reports[0];
+  if (!featured) return null;
 
   return (
     // Symmetric padding: the bar no longer reserves a gutter for a floating
     // language control, so the line centres on the page again.
     <Link
-      href={latest.url}
+      href={featured.url}
       className="group block border-b border-neutral-200 bg-[#efece4] px-4 py-2.5 text-center text-[13px] no-underline hover:no-underline sm:px-6 sm:text-sm"
     >
       <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:gap-x-2.5">
@@ -23,7 +25,9 @@ export default async function ReportBanner() {
         {/* At 320px the sentence needs both lines it takes; keeping the session
             name in the same run stops it being orphaned from its label. */}
         <span className="text-neutral-800">
-          {`Most recent investing session — ${formatSessionName(latest.title)}`}
+          {featured.featured
+            ? `Featured investor report — ${formatSessionName(featured.title)}`
+            : `Most recent investing session — ${formatSessionName(featured.title)}`}
         </span>
         <span className="whitespace-nowrap text-neutral-500 group-hover:text-neutral-800 transition-colors">
           read it{" "}

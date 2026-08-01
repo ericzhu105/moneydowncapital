@@ -232,6 +232,7 @@ const HEBREW: Record<string, string> = {
   "Loading investor report": "טוען את דוח המשקיעים",
   "Loading the investor report…": "טוען את דוח המשקיעים…",
   "Most recent investing session": "סשן ההשקעה האחרון",
+  "Featured investor report": "דוח משקיעים נבחר",
   "read it": "לקריאה",
   "OPERATIONAL OBSERVATIONS": "תצפיות תפעוליות",
   "Executive Snapshot": "תמונת מצב ניהולית",
@@ -527,6 +528,10 @@ const PATTERNS: Array<{
   {
     pattern: /^Most recent investing session — (.+)$/,
     replace: (value) => `סשן ההשקעה האחרון — ${translateSessionLabel(value)}`,
+  },
+  {
+    pattern: /^Featured investor report — (.+)$/,
+    replace: (value) => `דוח משקיעים נבחר — ${translateSessionLabel(value)}`,
   },
   {
     pattern: /^No reports match “(.+)”\.$/,

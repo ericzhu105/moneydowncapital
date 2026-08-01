@@ -28,6 +28,8 @@ export type Report = {
   url: string;
   summary: string;
   metrics: ReportMetric[];
+  /** Explicit homepage promotion, independent of the session's reporting date. */
+  featured?: boolean;
 };
 
 function decodeEntities(s: string): string {
@@ -72,6 +74,7 @@ type DriveEntry = {
 type SessionReportEntry = {
   id: string;
   title: string;
+  featured?: boolean;
 };
 
 /**
@@ -89,6 +92,9 @@ const PUBLISHED_REPORTS: SessionReportEntry[] = [
   {
     id: "1hDtp2AELncGjwtwWH3gG0wTMjp0AoVwMde_pL7E3M0E",
     title: "Fund 2 S1",
+    // The session date was not supplied, so feature the newly published report
+    // explicitly instead of inventing a date to make it sort as most recent.
+    featured: true,
   },
   {
     id: "1cmL8n3FZZtTct_amZdvbB_cNX-Zw7x6g2ui4VNkBwoc",
@@ -173,14 +179,18 @@ async function loadSessionReportIndex(): Promise<SessionReportEntry[]> {
       /docs\.google\.com\/document\/d\/([A-Za-z0-9_-]{20,128})/,
     );
     if (!title || !match) continue;
-    entries.set(match[1], { id: match[1], title });
+    entries.set(match[1], {
+      ...entries.get(match[1]),
+      id: match[1],
+      title,
+    });
   }
   return [...entries.values()];
 }
 
 const getSessionReportIndex = unstable_cache(
   loadSessionReportIndex,
-  ["fund-session-report-index-v2", SHEET_ID],
+  ["fund-session-report-index-v3", SHEET_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
@@ -480,6 +490,9 @@ async function loadReports(): Promise<Report[]> {
     }
   }
   const docFiles = [...filesById.values()];
+  const featuredReportIds = new Set(
+    sessionIndex.filter((entry) => entry.featured).map((entry) => entry.id),
+  );
   const reports = await Promise.all(
     docFiles.map(async (f, idx): Promise<Report> => {
       const text =
@@ -500,6 +513,7 @@ async function loadReports(): Promise<Report[]> {
         url: `/fund/reports/${f.id}`, // rendered on our own site, never Google Docs
         summary,
         metrics,
+        featured: featuredReportIds.has(f.id) || undefined,
       };
     }),
   );
@@ -509,7 +523,7 @@ async function loadReports(): Promise<Report[]> {
 
 export const getReports = unstable_cache(
   loadReports,
-  ["fund-reports-v6", ROOT_FOLDER_ID],
+  ["fund-reports-v7", ROOT_FOLDER_ID],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
