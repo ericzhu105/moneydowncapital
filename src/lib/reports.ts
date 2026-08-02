@@ -18,6 +18,7 @@ const MAX_FOLDER_DEPTH = 4;
 const MAX_UPSTREAM_TEXT_LENGTH = 5_000_000;
 const UPSTREAM_TIMEOUT_MS = 10_000;
 const DEFAULT_REPORT_YEAR = Number(process.env.FUND_REPORT_YEAR ?? "2026");
+const REPORT_EXPORT_SCHEMA_VERSION = "fund2-s1-v4";
 
 export type ReportMetric = { label: string; value: string };
 export type Report = {
@@ -497,7 +498,7 @@ async function loadReports(): Promise<Report[]> {
     docFiles.map(async (f, idx): Promise<Report> => {
       const text =
         (await fetchText(
-          `https://docs.google.com/document/d/${f.id}/export?format=txt`,
+          `https://docs.google.com/document/d/${f.id}/export?format=txt&schema=${REPORT_EXPORT_SCHEMA_VERSION}`,
         )) ?? "";
       const date =
         parseDate(f.title) ??
@@ -523,7 +524,7 @@ async function loadReports(): Promise<Report[]> {
 
 export const getReports = unstable_cache(
   loadReports,
-  ["fund-reports-v7", ROOT_FOLDER_ID],
+  ["fund-reports-v8", ROOT_FOLDER_ID, REPORT_EXPORT_SCHEMA_VERSION],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
@@ -619,8 +620,12 @@ async function loadReport(id: string): Promise<FullReport | null> {
   if (!file) return null;
 
   const [raw, text] = await Promise.all([
-    fetchText(`https://docs.google.com/document/d/${id}/export?format=html`),
-    fetchText(`https://docs.google.com/document/d/${id}/export?format=txt`),
+    fetchText(
+      `https://docs.google.com/document/d/${id}/export?format=html&schema=${REPORT_EXPORT_SCHEMA_VERSION}`,
+    ),
+    fetchText(
+      `https://docs.google.com/document/d/${id}/export?format=txt&schema=${REPORT_EXPORT_SCHEMA_VERSION}`,
+    ),
   ]);
   // Render from whichever export the host can reach. Some environments get the
   // plain-text export but not the styled HTML export for a given doc — fall back
@@ -649,7 +654,7 @@ async function loadReport(id: string): Promise<FullReport | null> {
 
 const getCachedReport = unstable_cache(
   loadReport,
-  ["fund-full-report-v6", ROOT_FOLDER_ID],
+  ["fund-full-report-v7", ROOT_FOLDER_ID, REPORT_EXPORT_SCHEMA_VERSION],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
