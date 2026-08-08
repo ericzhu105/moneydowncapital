@@ -18,7 +18,7 @@ const MAX_FOLDER_DEPTH = 4;
 const MAX_UPSTREAM_TEXT_LENGTH = 5_000_000;
 const UPSTREAM_TIMEOUT_MS = 10_000;
 const DEFAULT_REPORT_YEAR = Number(process.env.FUND_REPORT_YEAR ?? "2026");
-const REPORT_EXPORT_SCHEMA_VERSION = "fund2-s1-v4";
+const REPORT_EXPORT_SCHEMA_VERSION = "fund5-s1-v5";
 
 export type ReportMetric = { label: string; value: string };
 export type Report = {
@@ -524,7 +524,7 @@ async function loadReports(): Promise<Report[]> {
 
 export const getReports = unstable_cache(
   loadReports,
-  ["fund-reports-v8", ROOT_FOLDER_ID, REPORT_EXPORT_SCHEMA_VERSION],
+  ["fund-reports-v9", ROOT_FOLDER_ID, REPORT_EXPORT_SCHEMA_VERSION],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],
@@ -654,7 +654,7 @@ async function loadReport(id: string): Promise<FullReport | null> {
 
 const getCachedReport = unstable_cache(
   loadReport,
-  ["fund-full-report-v7", ROOT_FOLDER_ID, REPORT_EXPORT_SCHEMA_VERSION],
+  ["fund-full-report-v8", ROOT_FOLDER_ID, REPORT_EXPORT_SCHEMA_VERSION],
   {
     revalidate: LIVE_DATA_REVALIDATE_SECONDS,
     tags: ["fund-reports"],

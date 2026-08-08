@@ -16,7 +16,7 @@ const MAX_CSV_LENGTH = 1_000_000;
 const UPSTREAM_TIMEOUT_MS = 10_000;
 // Bump when the published aggregate schema changes so a deployment does not
 // reuse a still-valid cache entry that predates a newly added column or metric.
-const EXPORT_SCHEMA_VERSION = "fund2-s1-v4";
+const EXPORT_SCHEMA_VERSION = "fund5-s1-v5";
 
 export type FundSummary = {
   id: string;

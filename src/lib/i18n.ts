@@ -341,8 +341,8 @@ const HEBREW: Record<string, string> = {
   "Not provided; allocation remains TBD.": "לא נמסר; ההקצאה טרם נקבעה.",
   "The session reached a reported peak NAV of $8,238 before closing at $0.":
     "הסשן הגיע לשווי נכסי נקי מדווח של $8,238 בשיא, לפני סגירה ב־$0.",
-  "The corrected contribution register totals $7,500. All $7,500 was deployed, and Fund 5 is closed with $0 NAV.":
-    "רשם ההפקדות המתוקן מסתכם ב־$7,500. מלוא הסכום הושקע, וקרן 5 נסגרה עם שווי נכסי נקי של $0.",
+  "The corrected contribution register totals $9,500. Of that amount, $9,000 was deployed across the recorded session, the final additional deployment, and Henry's blackjack deployment, leaving $500 undeployed.":
+    "רשם ההפקדות המתוקן מסתכם ב־$9,500. מתוך סכום זה, $9,000 הושקעו לאורך הסשן המתועד, ההשקעה הנוספת הסופית והשקעת הבלאקג'ק של הנרי, ונותרו $500 שלא הושקעו.",
   "Management observed two major recovery waves, but repeated full-bankroll exposure ultimately erased all session capital after a new peak. The principal operating lesson is to set profit-lock and stop-loss thresholds before play; this is a risk-control recommendation, not evidence of a repeatable edge.":
     "ההנהלה זיהתה שני גלי התאוששות משמעותיים, אך חשיפה חוזרת של מלוא יתרת המשחק מחקה לבסוף את כל הון הסשן לאחר שיא חדש. הלקח התפעולי המרכזי הוא לקבוע מראש ספי נעילת רווח ועצירת הפסד; זו המלצה לבקרת סיכון ולא ראיה ליתרון שניתן לשחזור.",
   "Management observed stronger execution while using a":
@@ -363,27 +363,33 @@ const HEBREW: Record<string, string> = {
     "שווי הנכסים הנקי ירד משיא של $8,238 ל־$0. תוצאת הסגירה משקפת אובדן מלא של יתרת הפתיחה ומדגישה את סיכון הריכוז שבהמשך משחק לאחר השיא המדווח.",
   "Starting and ending balances are transcribed from the source notes. P&L is calculated as ending balance less starting balance for each transition. No session date, duration, external cash flow, or distribution record was provided in this memo source.":
     "יתרות הפתיחה והסיום הועתקו מרשומות המקור. הרווח וההפסד בכל מעבר מחושב כיתרת הסיום פחות יתרת הפתיחה. במקור המזכר לא נמסרו תאריך סשן, משך, תזרים חיצוני או רישום חלוקה.",
-  "This memo summarizes the recorded Fund 5 Session 1 activity, corrected contribution basis, one confirmed $2,000 distribution, and the full loss of a corrected $3,500 contribution in blackjack.":
-    "מזכר זה מסכם את הפעילות המתועדת בקרן 5, סשן 1, את בסיס ההפקדות המתוקן, חלוקה מאושרת אחת בסך $2,000 ואת אובדן מלוא ההפקדה המתוקנת בסך $3,500 בבלאקג'ק.",
-  "The recorded gameplay log began with $5,000, reached an interpreted peak balance of $16,990.10, and records a $4,000 bankroll reduction at $10,000. Only $2,000 is confirmed as a distribution.":
-    "יומן המשחק המתועד החל ב־$5,000, הגיע ליתרת שיא מפורשת של $16,990.10, ומתעד הפחתה של $4,000 כאשר היתרה עמדה על $10,000. רק $2,000 אושרו כחלוקה.",
-  "The full corrected $3,500 contribution was lost in blackjack. No additional distributions were made. Reconciled fund P&L is":
-    "מלוא ההפקדה המתוקנת בסך $3,500 אבדה בבלאקג'ק. לא בוצעו חלוקות נוספות. הרווח וההפסד המותאם של הקרן הוא",
+  "This memo summarizes the recorded Fund 5 Session 1 activity, corrected contribution basis, distributions, the additional $2,000 deployment lost at the end of the session, and a further $2,000 blackjack deployment contributed by Henry and lost in full.":
+    "מזכר זה מסכם את הפעילות המתועדת בקרן 5, סשן 1, את בסיס ההפקדות המתוקן, את החלוקות, את ההשקעה הנוספת בסך $2,000 שאבדה בסוף הסשן, ואת השקעת הבלאקג'ק הנוספת בסך $2,000 שהופקדה על ידי הנרי ואבדה במלואה.",
+  "The recorded strategy began with $5,000, reached an interpreted peak balance of $16,990.10, and distributed $4,000 when the balance later reached $10,000.":
+    "האסטרטגיה המתועדת החלה ב־$5,000, הגיעה ליתרת שיא מפורשת של $16,990.10, וחילקה $4,000 כאשר היתרה הגיעה בהמשך ל־$10,000.",
+  "A final $2,000 deployment was fully lost after the original notes ended, and a further $2,000 contributed by Henry was fully lost at blackjack. Including both losses produces corrected net P&L of -$5,000 and closing retained cash of $500.":
+    "השקעה סופית בסך $2,000 אבדה במלואה לאחר שרשומות המקור הסתיימו, וסכום נוסף של $2,000 שהופקד על ידי הנרי אבד במלואו בבלאקג'ק. הכללת שני ההפסדים מניבה רווח והפסד נטו מתוקן של -$5,000 ויתרת מזומן סופית של $500.",
   "and the session return is": "ותשואת הסשן היא",
-  "Fund 5 returned $2,000 through confirmed distributions and closed with $0 NAV. Total retained value is therefore $2,000, equal to 0.27x approved capital.":
-    "קרן 5 החזירה $2,000 באמצעות חלוקות מאושרות ונסגרה עם שווי נכסי נקי של $0. לפיכך, הערך הכולל שנשמר הוא $2,000, השווה לפי 0.27 מההון המאושר.",
-  "Approved capital of $7,500 plus net P&L of":
-    "הון מאושר בסך $7,500 בתוספת רווח והפסד נטו של",
-  "less $2,000 of distributions, reconciles to $0 closing NAV. The resulting session return is":
-    "ובניכוי חלוקות בסך $2,000, מותאם לשווי נכסי נקי של $0 בסגירה. תשואת הסשן המתקבלת היא",
+  "Fund 5 retained $4,500 of total value at close: $4,000 already distributed plus $500 of undeployed cash. This equals 0.47x contributed capital.":
+    "קרן 5 שמרה על ערך כולל של $4,500 בסגירה: $4,000 שכבר חולקו בתוספת $500 במזומן שלא הושקע. זה שווה לפי 0.47 מההון שהופקד.",
+  "Contributed capital of $9,500 less deployed capital of $9,000 leaves $500 undeployed. Adding $4,000 of distributions produces total retained value of $4,500. Compared with $9,500 contributed capital, corrected net P&L is -$5,000, or -52.63%.":
+    "הון שהופקד בסך $9,500 בניכוי הון שהושקע בסך $9,000 מותיר $500 שלא הושקעו. הוספת חלוקות בסך $4,000 מניבה ערך כולל שנשמר של $4,500. בהשוואה להון שהופקד בסך $9,500, הרווח וההפסד נטו המתוקן הוא -$5,000, או -52.63%.",
   "The largest positive movement came from Sugar Rush 1000, which increased the recorded balance from $5,244.25 to an interpreted $16,990.10.":
     "התנועה החיובית הגדולה ביותר הגיעה מ‑Sugar Rush 1000, שהגדיל את היתרה המתועדת מ־$5,244.25 ליתרה מפורשת של $16,990.10.",
-  "Loss concentration. The session gave back gains through Pirot, Fist of Destruction, Blackjack, and Le Bandit. The corrected $3,500 blackjack contribution was entirely lost, and the fund closed with $0 NAV.":
-    "ריכוז הפסדים. הסשן החזיר את הרווחים דרך Pirot, Fist of Destruction, Blackjack ו‑Le Bandit. ההפקדה המתוקנת בסך $3,500 בבלאקג'ק אבדה במלואה, והקרן נסגרה עם שווי נכסי נקי של $0.",
-  "The source entry \"169901\" is interpreted as $16,990.10 because the immediately following balance is $16,190.55. The gameplay log records a $4,000 bankroll reduction at $10,000, while the capital register confirms only $2,000 as distributions; the remaining unrecovered amount is not treated as a payout. The reconciled control totals are $7,500 approved capital, $2,000 distributions, $0 closing NAV, and":
-    "רשומת המקור \"169901\" מפורשת כ־$16,990.10 משום שהיתרה הבאה מיד אחריה היא $16,190.55. יומן המשחק מתעד הפחתה של $4,000 כאשר היתרה עמדה על $10,000, בעוד שרשם ההון מאשר חלוקות בסך $2,000 בלבד; היתרה שלא הושבה אינה מטופלת כתשלום. סכומי הבקרה המותאמים הם $7,500 הון מאושר, $2,000 חלוקות, $0 שווי נכסי נקי בסגירה, וכן",
-  "fund P&L. A corrected $3,500 contribution was fully lost in blackjack. The detailed activity path is retained as source context and does not override these reconciled fund totals.":
-    "רווח והפסד של הקרן. הפקדה מתוקנת בסך $3,500 אבדה במלואה בבלאקג'ק. מסלול הפעילות המפורט נשמר כהקשר מקור ואינו גובר על סכומי הקרן המותאמים.",
+  "Performance drivers. The largest positive movement came from Sugar Rush 1000, which increased the recorded balance from $5,244.25 to an interpreted $16,990.10.":
+    "מנועי הביצועים. התנועה החיובית הגדולה ביותר הגיעה מ‑Sugar Rush 1000, שהגדיל את היתרה המתועדת מ־$5,244.25 ליתרה מפורשת של $16,990.10.",
+  "Loss concentration. The session gave back gains through Pirot, Fist of Destruction, Blackjack, and Le Bandit. The unrecorded final $2,000 deployment added a complete loss after the original closing sequence, and Henry's $2,000 blackjack deployment was likewise lost in full. Two separate $2,000 tranches were therefore committed after the recorded bankroll had already reached $0.00, and neither returned capital.":
+    "ריכוז הפסדים. הסשן החזיר את הרווחים דרך Pirot, Fist of Destruction, Blackjack ו‑Le Bandit. ההשקעה הסופית שלא תועדה בסך $2,000 הוסיפה הפסד מלא לאחר רצף הסגירה המקורי, והשקעת הבלאקג'ק של הנרי בסך $2,000 אבדה אף היא במלואה. לפיכך הוקצו שתי מנות נפרדות בסך $2,000 לאחר שיתרת המשחק המתועדת כבר הגיעה ל־$0.00, ואף אחת מהן לא החזירה הון.",
+  "The source entry \"169901\" is interpreted as $16,990.10 because the immediately following balance is $16,190.55.":
+    "רשומת המקור \"169901\" מפורשת כ־$16,990.10 משום שהיתרה הבאה מיד אחריה היא $16,190.55.",
+  "The additional $2,000 is treated as new capital deployed and fully lost at session end.":
+    "הסכום הנוסף בסך $2,000 מטופל כהון חדש שהושקע ואבד במלואו בתום הסשן.",
+  "Management correction (August 7, 2026). Henry's $2,000.00 is recorded as a new approved Fund 5 contribution, deployed at blackjack and lost in full. It is additive to the earlier $2,000.00 additional end deployment and does not re-describe it: contributed capital moves from $7,500.00 to $9,500.00, deployed capital from $7,000.00 to $9,000.00, net P&L from -$3,000.00 to -$5,000.00, and fund return from -40.00% to -52.63%. Undeployed cash, distributions, peak balance, and closing deployed NAV are unchanged.":
+    "תיקון הנהלה (7 באוגוסט 2026). סכום של $2,000.00 מהנרי נרשם כהפקדה מאושרת חדשה לקרן 5, הושקע בבלאקג'ק ואבד במלואו. הסכום מתווסף להשקעה הנוספת הקודמת בסך $2,000.00 ואינו מתאר אותה מחדש: ההון שהופקד עולה מ־$7,500.00 ל־$9,500.00, ההון שהושקע מ־$7,000.00 ל־$9,000.00, הרווח וההפסד נטו מ־-$3,000.00 ל־-$5,000.00, ותשואת הקרן מ־-40.00% ל־-52.63%. המזומן שלא הושקע, החלוקות, יתרת השיא ושווי הנכסים הנקי המושקע בסגירה נותרו ללא שינוי.",
+  "The contribution register uses the corrected $3,500 allocation. Beyond Henry's $2,000.00, the split of the remaining $7,500.00 across individual limited partners was not provided and is presented in aggregate only; it has not been inferred from the play log.":
+    "רשם ההפקדות משתמש בהקצאה המתוקנת בסך $3,500. מעבר ל־$2,000.00 של הנרי, פילוח יתרת $7,500.00 בין שותפים מוגבלים בודדים לא נמסר ומוצג במצטבר בלבד; הוא לא נגזר מיומן המשחק.",
+  "Avi and LouieG are the Fund 5 investing leads; this operating role is separate from limited-partner ownership and contributions. Henry's role here is that of a contributing limited partner, not an investing lead.":
+    "Avi ו‑LouieG הם מובילי ההשקעות של קרן 5; תפקיד תפעולי זה נפרד מבעלות ומהפקדות של שותפים מוגבלים. תפקידו של הנרי כאן הוא של שותף מוגבל מפקיד, ולא של מוביל השקעות.",
   "Fund 4 S1 opened at $5,000 and closed at $0, producing a net loss of $5,000 and a":
     "קרן 4, סשן 1, נפתחה ב־$5,000 ונסגרה ב־$0, עם הפסד נטו של $5,000 ותשואת",
   "session return. The account reached $8,238 at its peak before the subsequent drawdown.":
@@ -479,14 +485,18 @@ const HEBREW: Record<string, string> = {
     "Money Down Capital מקצה הון בסיכון למוצרי מכונות מזל נבחרים ולאסטרטגיות הימורים במשחקי שולחן. דוח זה מסכם את ביצועי הסשן הממומשים ואת הגישה התפעולית לניהול פרופיל תשואה בעל שונות גבוהה.",
   "Alternative gaming strategies involve a high risk of loss and materially different risk characteristics from conventional investments. This internal management summary is based on source notes supplied for Fund 4 S1 and does not represent an independent audit or assurance opinion.":
     "אסטרטגיות משחק אלטרנטיביות כרוכות בסיכון גבוה להפסד ובמאפייני סיכון השונים מהותית מהשקעות מסורתיות. סיכום הנהלה פנימי זה מבוסס על רשומות המקור של קרן 4, סשן 1, ואינו מהווה ביקורת עצמאית או חוות דעת מספקת ביטחון.",
-  "Alternative gaming strategies involve a high risk of loss and materially different risk characteristics from conventional investments. This internal management summary is based on management-provided Fund 5 S1 notes and the stated contribution correction; it does not represent an independent audit or assurance opinion.":
-    "אסטרטגיות משחק אלטרנטיביות כרוכות בסיכון גבוה להפסד ובמאפייני סיכון השונים מהותית מהשקעות מסורתיות. סיכום הנהלה פנימי זה מבוסס על רשומות קרן 5, סשן 1, ועל תיקון ההפקדה שנמסר; הוא אינו מהווה ביקורת עצמאית או חוות דעת מספקת ביטחון.",
+  "Alternative gaming strategies involve a high risk of loss and materially different risk characteristics from conventional investments. This internal management summary is based on management-provided Fund 5 S1 notes, the stated contribution correction, and the August 7, 2026 Henry blackjack correction; it does not represent an independent audit or assurance opinion.":
+    "אסטרטגיות משחק אלטרנטיביות כרוכות בסיכון גבוה להפסד ובמאפייני סיכון השונים מהותית מהשקעות מסורתיות. סיכום הנהלה פנימי זה מבוסס על רשומות קרן 5, סשן 1, על תיקון ההפקדה שנמסר ועל תיקון הבלאקג'ק של הנרי מ־7 באוגוסט 2026; הוא אינו מהווה ביקורת עצמאית או חוות דעת מספקת ביטחון.",
   "This management report is an unaudited summary of high-risk casino-based capital deployment. It is not audited fund reporting, a bank statement, a guarantee of future performance, or evidence of a repeatable edge. Results may vary materially; fees, taxes, and investor allocations are excluded, and deployed capital may be lost.":
     "דוח הנהלה זה הוא סיכום לא מבוקר של הקצאת הון לפעילות קזינו בסיכון גבוה. אין מדובר בדיווח קרן מבוקר, בדף חשבון בנק, בהבטחה לביצועים עתידיים או בראיה ליתרון שניתן לשחזור. התוצאות עשויות להשתנות מהותית; עמלות, מסים והקצאות למשקיעים אינם נכללים, וההון שהושקע עלול לרדת לטמיון.",
   "Activity": "פעילות",
   "Game": "משחק",
   "Loss": "הפסד",
   "Blackjack (final)": "Blackjack (סופי)",
+  "Blackjack (Henry)": "Blackjack (הנרי)",
+  "Additional end deployment": "השקעה נוספת בסיום",
+  "loss; added correction": "הפסד; תיקון שנוסף",
+  "loss; Henry contribution, added correction": "הפסד; הפקדת הנרי, תיקון שנוסף",
   "gain; source wrote 169901": "רווח; במקור נכתב 169901",
   ". These observations will be tracked across future sessions before being treated as repeatable operating advantages.":
     ". תצפיות אלה ייבחנו בסשנים עתידיים לפני שיוגדרו כיתרונות תפעוליים שניתנים לשחזור.",
